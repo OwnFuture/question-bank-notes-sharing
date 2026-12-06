@@ -1,0 +1,28 @@
+# Starts the infrastructure only. Run the API with `dotnet run` and the web app with `npm start`.
+#   docker compose up -d
+# Ports are different from the Hall Dining project, so both can run at the same time.
+name: question-bank-starter
+
+services:
+  postgres:
+    image: postgres:18
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: question_bank
+    ports:
+      - "55432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      retries: 10
+
+  redis:
+    image: redis:8
+    ports:
+      - "56379:6379"
+
+volumes:
+  pgdata:

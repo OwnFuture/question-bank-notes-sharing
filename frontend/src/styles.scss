@@ -1,0 +1,131 @@
+@use '@angular/material' as mat;
+
+// Stock Material 3 theme. Change the palette here to re-brand the whole app.
+html {
+  color-scheme: light;
+  @include mat.theme(
+    (
+      color: (
+        primary: mat.$azure-palette,
+        tertiary: mat.$blue-palette,
+      ),
+      typography: Roboto,
+      density: 0,
+    )
+  );
+}
+
+body {
+  margin: 0;
+  height: 100%;
+  background: var(--mat-sys-surface-container-low);
+  color: var(--mat-sys-on-surface);
+  font: var(--mat-sys-body-medium);
+}
+
+/* ---------- a few layout helpers; everything else comes from Material ---------- */
+.page-header {
+  margin-bottom: 24px;
+}
+
+.page-title {
+  font: var(--mat-sys-headline-small);
+  margin: 0;
+}
+
+.page-subtitle {
+  font: var(--mat-sys-body-medium);
+  color: var(--mat-sys-on-surface-variant);
+  margin: 4px 0 0;
+}
+
+.grid-2 {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 16px;
+  align-items: start;
+}
+
+.form-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: flex-start;
+}
+
+.form-row > mat-form-field {
+  flex: 1 1 200px;
+}
+
+.full-width {
+  width: 100%;
+}
+
+.muted {
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.stat {
+  font: var(--mat-sys-display-small);
+  color: var(--mat-sys-primary);
+}
+
+.stat-label {
+  font: var(--mat-sys-label-large);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.table-wrap {
+  overflow-x: auto;
+}
+
+table.mat-mdc-table {
+  width: 100%;
+}
+
+.mt {
+  margin-top: 16px;
+}
+
+.error-text {
+  color: var(--mat-sys-error);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.grow {
+  flex: 1;
+}
+
+.section-title {
+  font: var(--mat-sys-title-large);
+  margin: 0 0 12px;
+}
+
+a {
+  color: var(--mat-sys-primary);
+}
+
+// Space between a card's header and its content (outlined field labels float above the border).
+.mat-mdc-card-header + .mat-mdc-card-content {
+  padding-top: 16px;
+}
+
+.grid-2.stretch {
+  align-items: stretch;
+}
+
+// Destructive buttons (M3 has no color="warn"): <button mat-button class="danger">
+.danger {
+  @include mat.button-overrides(
+    (
+      text-label-text-color: var(--mat-sys-error),
+      outlined-label-text-color: var(--mat-sys-error),
+    )
+  );
+}
