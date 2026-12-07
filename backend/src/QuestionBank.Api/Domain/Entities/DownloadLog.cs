@@ -1,6 +1,17 @@
 namespace QuestionBank.Api.Domain.Entities;
 
-// TODO: public class DownloadLog { ... }
-// UserId, ResourceId, Date — composite key (UserId, ResourceId, Date): once per user per day (BR-08)
-// It has no Id of its own, so it does not inherit BaseEntity. Configure the composite key with HasKey(...),
-// then add its DbSet to AppDbContext.
+/// <summary>
+/// কে কোন ফাইল কোন দিনে নামিয়েছে (BR-08)।
+/// (UserId, ResourceId, Date) composite key, তাই একই দিনে একই ফাইল একবারই গোনা হয়।
+/// </summary>
+public class DownloadLog
+{
+    public Guid UserId { get; set; }
+    public Guid ResourceId { get; set; }
+
+    /// <summary>শুধু তারিখ (সময় ছাড়া)। দিনে একবার গোনার জন্য।</summary>
+    public DateOnly Date { get; set; }
+
+    public User User { get; set; } = null!;
+    public Resource Resource { get; set; } = null!;
+}
