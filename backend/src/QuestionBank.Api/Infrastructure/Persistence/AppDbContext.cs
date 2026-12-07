@@ -13,7 +13,12 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<Tag> Tags => Set<Tag>();
     public DbSet<Notification> Notifications => Set<Notification>();
 
-    // TODO: DbSets for ResourceTag, Vote, DownloadLog, CourseFollow, ModeratorCourse (after you create them).
+    // join entity ও composite key-ওয়ালা entity (নিজের Id নেই)
+    public DbSet<ResourceTag> ResourceTags => Set<ResourceTag>();
+    public DbSet<Vote> Votes => Set<Vote>();
+    public DbSet<DownloadLog> DownloadLogs => Set<DownloadLog>();
+    public DbSet<CourseFollow> CourseFollows => Set<CourseFollow>();
+    public DbSet<ModeratorCourse> ModeratorCourses => Set<ModeratorCourse>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
