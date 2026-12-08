@@ -1,6 +1,14 @@
 namespace QuestionBank.Api.Domain.Entities;
 
-// TODO: public class ModeratorCourse { ... }
-// UserId, CourseId — which moderator reviews which course (BR-05)
-// It has no Id of its own, so it does not inherit BaseEntity. Configure the composite key with HasKey(...),
-// then add its DbSet to AppDbContext.
+/// <summary>
+/// কোন Moderator কোন কোর্স যাচাই করবে (MOD-04, BR-05)।
+/// (UserId, CourseId) composite key।
+/// </summary>
+public class ModeratorCourse
+{
+    public Guid UserId { get; set; }
+    public Guid CourseId { get; set; }
+
+    public User User { get; set; } = null!;
+    public Course Course { get; set; } = null!;
+}
