@@ -45,7 +45,20 @@ public sealed class ResourcesController(ResourceService resources) : ControllerB
         return NoContent();
     }
 
-    // বাকি দুটো পরের ধাপে:
-    // TODO GET (root)   — BRW-01 / BRW-02: ব্রাউজ ও search
-    // TODO GET {id:guid} — BRW-03: বিস্তারিত
+    /// <summary>BRW-01, BRW-02: ব্রাউজ ও search। শুধু Approved কনটেন্ট আসে (BR-12)।</summary>
+    [HttpGet]
+    [Authorize(Roles = Roles.AnyUser)]
+    [ProducesResponseType(typeof(PagedResult<ResourceListItemDto>), StatusCodes.Status200OK)]
+    public async Task<ActionResult<PagedResult<ResourceListItemDto>>> Browse(
+        [FromQuery] ResourceQuery query, CancellationToken ct)
+        => Ok(await _resources.BrowseAsync(query, ct));
+
+    /// <summary>BRW-03: একটা কনটেন্টের বিস্তারিত।</summary>
+    [HttpGet("{id:guid}")]
+    [Authorize(Roles = Roles.AnyUser)]
+    [ProducesResponseType(typeof(ResourceDetailDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<ResourceDetailDto>> GetDetail(Guid id, CancellationToken ct)
+        => Ok(await _resources.GetDetailAsync(
+            id, User.GetUserId(), User.IsAdmin(), User.IsInRole(Roles.Moderator), ct));
 }
