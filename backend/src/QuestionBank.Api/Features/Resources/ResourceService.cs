@@ -150,6 +150,120 @@ public sealed class ResourceService(AppDbContext db, IFileStorage storage, ICach
             await _cache.RemoveAsync(CacheKeys.Popular(resource.CourseId), ct);
     }
 
+    // ---------- BRW-01, BRW-02: ব্রাউজ ও search (শুধু Approved, BR-12) ----------
+
+    public async Task<PagedResult<ResourceListItemDto>> BrowseAsync(ResourceQuery q, CancellationToken ct = default)
+    {
+        var (page, pageSize) = Paging.Normalize(q.Page, q.PageSize);
+
+        // BR-12: শুধু Approved ও মুছে-না-ফেলা
+        var query = _db.Resources
+            .AsNoTracking()
+            .Where(r => r.Status == ResourceStatus.Approved && !r.IsDeleted);
+
+        if (q.CourseId is not null) query = query.Where(r => r.CourseId == q.CourseId);
+        if (q.Type is not null) query = query.Where(r => r.Type == q.Type);
+        if (q.ExamType is not null) query = query.Where(r => r.ExamType == q.ExamType);
+        if (q.Year is not null) query = query.Where(r => r.Year == q.Year);
+
+        // "SE-201 final 2024" লিখলে প্রতিটা শব্দ আলাদা করে মেলানো হয়, সব শব্দ মিলতে হবে
+        if (!string.IsNullOrWhiteSpace(q.Q))
+        {
+            var terms = q.Q.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .Take(8);
+
+            foreach (var term in terms)
+            {
+                // ILIKE-র বিশেষ চিহ্ন (% _ \) সাধারণ অক্ষর হিসেবে ধরা
+                var pattern = "%" + term.Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_") + "%";
+
+                var isYear = int.TryParse(term, out var year);
+                var isExam = Enum.TryParse<ExamType>(term, ignoreCase: true, out var exam);
+
+                query = query.Where(r =>
+                    EF.Functions.ILike(r.Title, pattern, "\\")
+                    || EF.Functions.ILike(r.Course.Code, pattern, "\\")
+                    || EF.Functions.ILike(r.Course.Title, pattern, "\\")
+                    || r.ResourceTags.Any(rt => EF.Functions.ILike(rt.Tag.Name, pattern, "\\"))
+                    || (isYear && r.Year == year)
+                    || (isExam && r.ExamType == exam));
+            }
+        }
+
+        var total = await query.CountAsync(ct);
+
+        var items = await query
+            .OrderByDescending(r => r.Year)
+            .ThenByDescending(r => r.CreatedAt)
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
+            .Select(r => new ResourceListItemDto(
+                r.Id, r.CourseId, r.Course.Code, r.Course.Title,
+                r.Type, r.ExamType, r.Year, r.Title,
+                r.Votes.Count, r.DownloadLogs.Count, r.CreatedAt))
+            .ToListAsync(ct);
+
+        return new PagedResult<ResourceListItemDto>(items, page, pageSize, total);
+    }
+
+    // ---------- BRW-03: বিস্তারিত ----------
+
+    public async Task<ResourceDetailDto> GetDetailAsync(
+        Guid id, Guid userId, bool isAdmin, bool isModerator, CancellationToken ct = default)
+    {
+        var r = await _db.Resources
+            .AsNoTracking()
+            .Where(x => x.Id == id && !x.IsDeleted)
+            .Select(x => new
+            {
+                x.Id,
+                x.CourseId,
+                CourseCode = x.Course.Code,
+                CourseTitle = x.Course.Title,
+                x.Type,
+                x.ExamType,
+                x.Year,
+                x.Title,
+                x.Description,
+                Tags = x.ResourceTags.Select(rt => rt.Tag.Name).ToList(),
+                x.OriginalName,
+                x.ContentType,
+                x.SizeBytes,
+                UploaderName = x.Uploader.Name,
+                x.UploaderId,
+                x.Status,
+                x.RejectReason,
+                UpvoteCount = x.Votes.Count,
+                DownloadCount = x.DownloadLogs.Count,
+                HasUpvoted = x.Votes.Any(v => v.UserId == userId),
+                x.CreatedAt
+            })
+            .FirstOrDefaultAsync(ct)
+            ?? throw new NotFoundException("কনটেন্টটি পাওয়া যায়নি।");
+
+        // BR-04: Approved ছাড়া অন্যরা দেখতে পাবে না। দেখবে আপলোডকারী, Admin, আর কোর্সের Moderator।
+        if (r.Status != ResourceStatus.Approved && r.UploaderId != userId && !isAdmin)
+        {
+            var isCourseModerator = isModerator && await _db.ModeratorCourses
+                .AnyAsync(m => m.UserId == userId && m.CourseId == r.CourseId, ct);
+
+            if (!isCourseModerator)
+                throw new NotFoundException("কনটেন্টটি পাওয়া যায়নি।");
+        }
+
+        // বাতিলের কারণ শুধু আপলোডকারী, Admin ও Moderator দেখে
+        var canSeeReason = r.UploaderId == userId || isAdmin || isModerator;
+
+        return new ResourceDetailDto(
+            r.Id, r.CourseId, r.CourseCode, r.CourseTitle,
+            r.Type, r.ExamType, r.Year, r.Title, r.Description,
+            r.Tags.OrderBy(t => t).ToList(),
+            r.OriginalName, r.ContentType, r.SizeBytes, r.UploaderName,
+            r.Status, canSeeReason ? r.RejectReason : null,
+            r.UpvoteCount, r.DownloadCount, r.HasUpvoted, r.CreatedAt);
+    }
+
     // ---------- helper ----------
 
     private async Task AttachTagsAsync(Resource resource, List<string>? rawTags, CancellationToken ct)
