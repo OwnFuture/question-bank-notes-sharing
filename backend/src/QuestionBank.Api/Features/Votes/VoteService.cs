@@ -70,6 +70,7 @@ public sealed class VoteService(
         var upvoteCount = await _db.Votes
             .CountAsync(v => v.ResourceId == resourceId, ct);
 
+        // সব page-এর popular cache একই base key ব্যবহার করে।
         await _cache.RemoveAsync(
             CacheKeys.Popular(resource.CourseId),
             ct);
@@ -95,68 +96,68 @@ public sealed class VoteService(
         page = paging.Page;
         pageSize = paging.PageSize;
 
-        var cacheKey =
-            $"{CacheKeys.Popular(courseId)}:{page}:{pageSize}";
+        var courseExists = await _db.Courses
+            .AnyAsync(c => c.Id == courseId, ct);
 
-        return await _cache.GetOrCreateAsync(
-            cacheKey,
+        if (!courseExists)
+            throw new NotFoundException("Course was not found.");
+
+        // পুরো course-এর popular list একটি cache entry-তে রাখা হচ্ছে।
+        var allItems = await _cache.GetOrCreateAsync(
+            CacheKeys.Popular(courseId),
             CacheKeys.PopularTtl,
             async () =>
             {
-                var courseExists = await _db.Courses
-                    .AnyAsync(c => c.Id == courseId, ct);
-
-                if (!courseExists)
-                    throw new NotFoundException("Course was not found.");
-
                 var today = DateOnly.FromDateTime(_clock.UtcNow);
                 var last30Days = today.AddDays(-29);
 
-                var baseQuery = _db.Resources
+                var rows = await _db.Resources
                     .AsNoTracking()
                     .Where(r =>
                         r.CourseId == courseId
                         && r.Status == ResourceStatus.Approved
-                        && !r.IsDeleted);
-
-                var total = await baseQuery.CountAsync(ct);
-
-                var rows = await baseQuery
+                        && !r.IsDeleted)
                     .Select(r => new
                     {
-                        Resource = r,
+                        r.Id,
+                        r.CourseId,
+                        CourseCode = r.Course.Code,
+                        CourseTitle = r.Course.Title,
+                        r.Type,
+                        r.ExamType,
+                        r.Year,
+                        r.Title,
+                        r.CreatedAt,
                         Upvotes = r.Votes.Count(),
-                        Downloads = r.DownloadLogs.Count(
-                            d => d.Date >= last30Days && d.Date <= today)
+                        TotalDownloads = r.DownloadLogs.Count(),
+                        RecentDownloads = r.DownloadLogs.Count(
+                            d => d.Date >= last30Days
+                                 && d.Date <= today)
                     })
                     .OrderByDescending(x =>
-                        (x.Upvotes * 3) + x.Downloads)
-                    .ThenByDescending(x => x.Resource.CreatedAt)
-                    .Skip((page - 1) * pageSize)
-                    .Take(pageSize)
+                        (x.Upvotes * 3) + x.RecentDownloads)
+                    .ThenByDescending(x => x.CreatedAt)
                     .ToListAsync(ct);
 
                 var items = rows
                     .Select(x =>
                     {
-                        var resource = x.Resource;
-
                         var resourceDto = new ResourceListItemDto(
-                            resource.Id,
-                            resource.CourseId,
-                            resource.Course.Code,
-                            resource.Course.Title,
-                            resource.Type,
-                            resource.ExamType,
-                            resource.Year,
-                            resource.Title,
+                            x.Id,
+                            x.CourseId,
+                            x.CourseCode,
+                            x.CourseTitle,
+                            x.Type,
+                            x.ExamType,
+                            x.Year,
+                            x.Title,
                             x.Upvotes,
-                            x.Downloads,
-                            resource.CreatedAt);
+                            x.TotalDownloads,
+                            x.CreatedAt);
 
                         var score = PopularityCalculator.Calculate(
                             x.Upvotes,
-                            x.Downloads);
+                            x.RecentDownloads);
 
                         return new PopularResourceDto(
                             resourceDto,
@@ -164,12 +165,22 @@ public sealed class VoteService(
                     })
                     .ToList();
 
-                return new PagedResult<PopularResourceDto>(
-                    items,
-                    page,
-                    pageSize,
-                    total);
+                return items;
             },
             ct);
+
+        // Cache থেকে পাওয়া সম্পূর্ণ list-এর ওপর pagination।
+        var total = allItems.Count;
+
+        var pagedItems = allItems
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
+            .ToList();
+
+        return new PagedResult<PopularResourceDto>(
+            pagedItems,
+            page,
+            pageSize,
+            total);
     }
 }
