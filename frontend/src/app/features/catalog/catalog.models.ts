@@ -120,3 +120,26 @@ export enum ExamType {
   Mid = 2,
   Final = 3
 }
+
+// ---------- Resource Status ----------
+
+export enum ResourceStatus {
+  Pending = 1,
+  Approved = 2,
+  Rejected = 3,
+}
+
+// ---------- My Uploads (UP-04) ----------
+
+export interface MyResourceDto {
+  id: string;
+  courseCode: string;
+  type: ResourceType;
+  examType: ExamType | null;
+  year: number;
+  title: string;
+  status: ResourceStatus;
+  rejectReason: string | null;
+  createdAt: string;
+  reviewedAt: string | null;
+}

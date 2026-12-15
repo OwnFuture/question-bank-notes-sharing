@@ -1,6 +1,182 @@
-<h1 class="page-title">Upload</h1>
+
+<h1 class="page-title">Upload Resource</h1>
+
 <mat-card>
   <mat-card-content>
-    <p class="muted">TODO — UP-01: reactive form + file picker; progress bar with HttpClient reportProgress.</p>
+    <form [formGroup]="form" (ngSubmit)="upload()">
+
+      <!-- Course -->
+      <mat-form-field appearance="outline">
+        <mat-label>Course</mat-label>
+        <mat-select formControlName="courseId">
+          @if (loadingCourses) {
+            <mat-option disabled>Loading courses...</mat-option>
+          } @else {
+            @for (course of courses; track course.id) {
+              <mat-option [value]="course.id">
+                {{ course.code }} — {{ course.title }}
+              </mat-option>
+            }
+          }
+        </mat-select>
+        @if (form.controls.courseId.hasError('required') && form.controls.courseId.touched) {
+          <mat-error>Please select a course.</mat-error>
+        }
+      </mat-form-field>
+
+      <!-- Resource Type -->
+      <mat-form-field appearance="outline">
+        <mat-label>Resource Type</mat-label>
+        <mat-select formControlName="type">
+          @for (type of resourceTypes; track type.value) {
+            <mat-option [value]="type.value">
+              {{ type.label }}
+            </mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+
+      <!-- Exam Type: Question only -->
+      @if (form.controls.type.value === ResourceType.Question) {
+        <mat-form-field appearance="outline">
+          <mat-label>Exam Type</mat-label>
+          <mat-select formControlName="examType">
+            @for (exam of examTypes; track exam.value) {
+              <mat-option [value]="exam.value">
+                {{ exam.label }}
+              </mat-option>
+            }
+          </mat-select>
+          @if (form.controls.examType.hasError('required') && form.controls.examType.touched) {
+            <mat-error>Please select an exam type.</mat-error>
+          }
+        </mat-form-field>
+      }
+
+      <!-- Year -->
+      <mat-form-field appearance="outline">
+        <mat-label>Year</mat-label>
+        <input
+          matInput
+          type="number"
+          formControlName="year"
+          min="2000"
+          [max]="currentYear"
+        />
+        @if (form.controls.year.hasError('required') && form.controls.year.touched) {
+          <mat-error>Year is required.</mat-error>
+        }
+        @if (form.controls.year.hasError('min') || form.controls.year.hasError('max')) {
+          <mat-error>Year must be between 2000 and {{ currentYear }}.</mat-error>
+        }
+      </mat-form-field>
+
+      <!-- Title -->
+      <mat-form-field appearance="outline">
+        <mat-label>Title</mat-label>
+        <input
+          matInput
+          formControlName="title"
+          maxlength="200"
+          placeholder="Enter resource title"
+        />
+        @if (form.controls.title.hasError('required') && form.controls.title.touched) {
+          <mat-error>Title is required.</mat-error>
+        }
+        @if (form.controls.title.hasError('maxlength')) {
+          <mat-error>Title cannot exceed 200 characters.</mat-error>
+        }
+      </mat-form-field>
+
+      <!-- Description -->
+      <mat-form-field appearance="outline">
+        <mat-label>Description (Optional)</mat-label>
+        <textarea
+          matInput
+          formControlName="description"
+          rows="4"
+          maxlength="2000"
+          placeholder="Enter a short description"
+        ></textarea>
+        @if (form.controls.description.hasError('maxlength')) {
+          <mat-error>Description cannot exceed 2000 characters.</mat-error>
+        }
+      </mat-form-field>
+
+      <!-- Tags -->
+      <mat-form-field appearance="outline">
+        <mat-label>Tags (Optional)</mat-label>
+        <input
+          matInput
+          formControlName="tags"
+          placeholder="e.g. final, dbms, database"
+        />
+        <mat-hint>Separate tags with commas. Maximum 10 tags, 50 characters each.</mat-hint>
+      </mat-form-field>
+
+      <!-- File -->
+      <div class="file-section">
+        <label for="resource-file">Select File</label>
+        <input
+          id="resource-file"
+          type="file"
+          accept=".pdf,.jpg,.jpeg,.png"
+          (change)="onFileSelected($event)"
+          [disabled]="uploading"
+        />
+
+        <p class="muted">
+          Allowed formats: PDF, JPG, PNG. Maximum size: 20 MB.
+        </p>
+
+        @if (selectedFile) {
+          <p>Selected: {{ selectedFile.name }}</p>
+        }
+
+        @if (form.controls.file.hasError('required') && form.controls.file.touched) {
+          <p class="error-message">Please select a file.</p>
+        }
+        @if (form.controls.file.hasError('invalidFileType')) {
+          <p class="error-message">Only PDF, JPG and PNG files are allowed.</p>
+        }
+        @if (form.controls.file.hasError('maxSize')) {
+          <p class="error-message">File size cannot exceed 20 MB.</p>
+        }
+        @if (form.controls.file.hasError('emptyFile')) {
+          <p class="error-message">The selected file is empty.</p>
+        }
+      </div>
+
+      <!-- Upload Progress -->
+      @if (uploading) {
+        <div class="progress-section">
+          <p>Uploading... {{ uploadProgress }}%</p>
+          <mat-progress-bar
+            mode="determinate"
+            [value]="uploadProgress"
+          ></mat-progress-bar>
+        </div>
+      }
+
+      <!-- Messages -->
+      @if (successMessage) {
+        <p class="success-message">{{ successMessage }}</p>
+      }
+
+      @if (errorMessage) {
+        <p class="error-message">{{ errorMessage }}</p>
+      }
+
+      <!-- Submit -->
+      <button
+        mat-raised-button
+        color="primary"
+        type="submit"
+        [disabled]="uploading || loadingCourses || courses.length === 0"
+      >
+        {{ uploading ? 'Uploading...' : 'Upload Resource' }}
+      </button>
+
+    </form>
   </mat-card-content>
 </mat-card>
