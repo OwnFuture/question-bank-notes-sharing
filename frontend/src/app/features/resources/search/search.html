@@ -1,6 +1,134 @@
-<h1 class="page-title">Search</h1>
+
+<h1 class="page-title">Search Resources</h1>
+
 <mat-card>
   <mat-card-content>
-    <p class="muted">TODO — BRW-02: search box with debounceTime + switchMap, sort, paginator.</p>
+    <div class="search-filters">
+      <mat-form-field appearance="outline">
+        <mat-label>Search resources</mat-label>
+        <input
+          matInput
+          [formControl]="searchControl"
+          placeholder="Search by title, course code, course name or tags"
+        />
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label>Resource Type</mat-label>
+        <mat-select [formControl]="typeControl">
+          <mat-option [value]="null">All Types</mat-option>
+          @for (type of resourceTypes; track type.value) {
+            <mat-option [value]="type.value">
+              {{ type.label }}
+            </mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label>Exam Type</mat-label>
+        <mat-select [formControl]="examTypeControl">
+          <mat-option [value]="null">All Exam Types</mat-option>
+          @for (exam of examTypes; track exam.value) {
+            <mat-option [value]="exam.value">
+              {{ exam.label }}
+            </mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label>Year</mat-label>
+        <input
+          matInput
+          type="number"
+          [formControl]="yearControl"
+          placeholder="Enter year"
+        />
+      </mat-form-field>
+
+      <button mat-stroked-button type="button" (click)="clearFilters()">
+        Clear Filters
+      </button>
+    </div>
   </mat-card-content>
 </mat-card>
+
+@if (loading) {
+  <div class="loading-container">
+    <mat-spinner diameter="40"></mat-spinner>
+    <p>Loading resources...</p>
+  </div>
+}
+
+@if (errorMessage) {
+  <mat-card>
+    <mat-card-content>
+      <p class="error-message">{{ errorMessage }}</p>
+    </mat-card-content>
+  </mat-card>
+}
+
+@if (!loading && !errorMessage) {
+  <section class="search-results">
+    <h2>Search Results ({{ total }})</h2>
+
+    @if (resources.length === 0) {
+      <mat-card>
+        <mat-card-content>
+          <p class="muted">No resources found. Try changing your search or filters.</p>
+        </mat-card-content>
+      </mat-card>
+    } @else {
+      @for (resource of resources; track resource.id) {
+        <mat-card class="resource-card">
+          <mat-card-content>
+            <h3>{{ resource.title }}</h3>
+
+            <p class="muted">
+              {{ resource.courseCode }} — {{ resource.courseTitle }}
+            </p>
+
+            <div class="resource-meta">
+              <span>
+                Type:
+                @switch (resource.type) {
+                  @case (1) { Question }
+                  @case (2) { Note }
+                  @case (3) { Solution }
+                  @case (4) { Slide }
+                  @default { Unknown }
+                }
+              </span>
+
+              @if (resource.examType !== null && resource.examType !== undefined) {
+                <span>
+                  Exam:
+                  @switch (resource.examType) {
+                    @case (1) { Class Test }
+                    @case (2) { Mid }
+                    @case (3) { Final }
+                    @default { Unknown }
+                  }
+                </span>
+              }
+
+              <span>Year: {{ resource.year }}</span>
+              <span>Upvotes: {{ resource.upvoteCount }}</span>
+              <span>Downloads: {{ resource.downloadCount }}</span>
+            </div>
+          </mat-card-content>
+        </mat-card>
+      }
+
+      <mat-paginator
+        [length]="total"
+        [pageIndex]="pageIndex"
+        [pageSize]="pageSize"
+        [pageSizeOptions]="[10, 20, 50]"
+        (page)="onPageChange($event)"
+        showFirstLastButtons
+      ></mat-paginator>
+    }
+  </section>
+}

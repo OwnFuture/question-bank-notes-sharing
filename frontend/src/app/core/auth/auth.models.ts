@@ -1,16 +1,17 @@
+
 export type Role = 'Student' | 'Moderator' | 'Admin';
 
 export interface UserInfo {
   id: string;
   name: string;
   email: string;
-  rollNo: string | null;
-  batch: string | null;
+  rollNo: string;
+  batch: string;
   role: Role;
 }
 
 export interface LoginRequest {
-  login: string;
+  identifier: string;
   password: string;
 }
 
