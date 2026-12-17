@@ -1,8 +1,10 @@
+
 @use '@angular/material' as mat;
 
 // Stock Material 3 theme. Change the palette here to re-brand the whole app.
 html {
   color-scheme: light;
+
   @include mat.theme(
     (
       color: (
@@ -23,7 +25,8 @@ body {
   font: var(--mat-sys-body-medium);
 }
 
-/* ---------- a few layout helpers; everything else comes from Material ---------- */
+/* ---------- Global layout helpers ---------- */
+
 .page-header {
   margin-bottom: 24px;
 }
@@ -111,7 +114,7 @@ a {
   color: var(--mat-sys-primary);
 }
 
-// Space between a card's header and its content (outlined field labels float above the border).
+// Space between a card's header and its content.
 .mat-mdc-card-header + .mat-mdc-card-content {
   padding-top: 16px;
 }
@@ -120,7 +123,7 @@ a {
   align-items: stretch;
 }
 
-// Destructive buttons (M3 has no color="warn"): <button mat-button class="danger">
+// Destructive buttons.
 .danger {
   @include mat.button-overrides(
     (
@@ -128,4 +131,252 @@ a {
       outlined-label-text-color: var(--mat-sys-error),
     )
   );
+}
+
+/* ---------- Success message ---------- */
+
+.success-message {
+  padding: 12px 16px;
+  margin-bottom: 16px;
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-left: 4px solid var(--mat-sys-primary);
+  border-radius: 8px;
+  background: var(--mat-sys-surface-container);
+  color: var(--mat-sys-on-surface);
+  font: var(--mat-sys-body-medium);
+}
+
+/* ---------- Catalog Admin: Semester list ---------- */
+
+.semester-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.semester-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: 8px;
+  background: var(--mat-sys-surface);
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease;
+}
+
+.semester-item.selected {
+  border-color: var(--mat-sys-primary);
+  background: var(--mat-sys-secondary-container);
+}
+
+.semester-select {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+  white-space: normal;
+}
+
+.semester-select span {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  align-items: flex-start;
+}
+
+/* ---------- Notifications: NOTI-01 ---------- */
+
+.notification-summary {
+  margin-bottom: 12px;
+  font: var(--mat-sys-body-medium);
+}
+
+.notification-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.notification-card {
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: 12px;
+  background: var(--mat-sys-surface);
+  transition:
+    border-color 150ms ease,
+    background-color 150ms ease,
+    box-shadow 150ms ease;
+}
+
+.notification-card.unread {
+  border-left: 4px solid var(--mat-sys-primary);
+  background: var(--mat-sys-surface-container);
+}
+
+.notification-content {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.notification-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 40px;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--mat-sys-surface-container-high);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.notification-card.unread .notification-icon {
+  background: var(--mat-sys-secondary-container);
+  color: var(--mat-sys-on-secondary-container);
+}
+
+.notification-details {
+  flex: 1;
+  min-width: 0;
+}
+
+.notification-heading {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.notification-heading h3 {
+  margin: 0;
+  font: var(--mat-sys-title-medium);
+  overflow-wrap: anywhere;
+}
+
+.notification-details > p {
+  margin: 0 0 8px;
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-medium);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.unread-indicator {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: 20px;
+  background: var(--mat-sys-primary-container);
+  color: var(--mat-sys-on-primary-container);
+  font: var(--mat-sys-label-small);
+  font-weight: 600;
+}
+
+.notification-date {
+  display: block;
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-label-medium);
+}
+
+.notification-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin-top: 10px;
+}
+
+.loading-state,
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 32px 16px;
+  text-align: center;
+}
+
+.empty-state mat-icon {
+  width: 48px;
+  height: 48px;
+  font-size: 48px;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.empty-state h3 {
+  margin: 0;
+  font: var(--mat-sys-title-large);
+}
+
+.empty-state p {
+  margin: 0;
+  max-width: 420px;
+}
+
+.pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  margin: 20px 0;
+}
+
+.pagination > span {
+  min-width: 64px;
+  text-align: center;
+}
+
+/* ---------- Responsive layout ---------- */
+
+@media (max-width: 600px) {
+  .grid-2 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .semester-item {
+    padding: 6px 8px;
+  }
+
+  .form-row {
+    flex-direction: column;
+  }
+
+  .form-row > mat-form-field {
+    width: 100%;
+  }
+
+  .page-header {
+    margin-bottom: 16px;
+  }
+
+  .notification-content {
+    gap: 10px;
+  }
+
+  .notification-icon {
+    flex-basis: 34px;
+    width: 34px;
+    height: 34px;
+  }
+
+  .notification-card .mat-mdc-card-content {
+    padding: 12px;
+  }
+
+  .notification-actions {
+    gap: 0;
+  }
+
+  .notification-actions button {
+    padding-inline: 8px;
+  }
+
+  .pagination {
+    gap: 8px;
+  }
 }

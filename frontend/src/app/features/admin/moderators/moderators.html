@@ -1,6 +1,210 @@
-<h1 class="page-title">Moderators</h1>
-<mat-card>
-  <mat-card-content>
-    <p class="muted">TODO — MOD-04: pick a user and the courses they moderate.</p>
-  </mat-card-content>
-</mat-card>
+
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Moderator Management</h1>
+    <p class="page-subtitle">
+      Manage moderators and assign courses to them.
+    </p>
+  </div>
+</div>
+
+@if (successMessage) {
+  <div class="success-message" role="status">
+    {{ successMessage }}
+  </div>
+}
+
+@if (errorMessage) {
+  <div class="error-text" role="alert">
+    {{ errorMessage }}
+  </div>
+}
+
+@if (loading()) {
+  <mat-card>
+    <mat-card-content>
+      <p class="muted">Loading moderator information...</p>
+    </mat-card-content>
+  </mat-card>
+} @else {
+  <div class="grid-2">
+    <mat-card>
+      <mat-card-header>
+        <mat-card-title>Moderators</mat-card-title>
+      </mat-card-header>
+
+      <mat-card-content>
+        @if (moderators().length === 0) {
+          <p class="muted">
+            No moderators found.
+          </p>
+        } @else {
+          <mat-form-field appearance="outline" class="full-width">
+            <mat-label>Select Moderator</mat-label>
+
+            <mat-select
+              [value]="selectedModeratorId()"
+              (selectionChange)="selectModerator($event.value)"
+              [disabled]="saving()"
+            >
+              @for (moderator of moderators(); track moderator.userId) {
+                <mat-option [value]="moderator.userId">
+                  {{ moderator.name }} — {{ moderator.rollNo }}
+                </mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+
+          @if (selectedModerator; as moderator) {
+            <div class="moderator-details">
+              <h3 class="section-title">Moderator Details</h3>
+
+              <p>
+                <strong>Name:</strong>
+                {{ moderator.name }}
+              </p>
+
+              <p>
+                <strong>Email:</strong>
+                {{ moderator.email }}
+              </p>
+
+              <p>
+                <strong>Roll No:</strong>
+                {{ moderator.rollNo }}
+              </p>
+
+              <p>
+                <strong>Batch:</strong>
+                {{ moderator.batch }}
+              </p>
+
+              <p>
+                <strong>Assigned Courses:</strong>
+                {{ moderator.courses.length }}
+              </p>
+            </div>
+          }
+        }
+      </mat-card-content>
+    </mat-card>
+
+    <mat-card>
+      <mat-card-header>
+        <mat-card-title>Course Assignment</mat-card-title>
+      </mat-card-header>
+
+      <mat-card-content>
+        @if (!selectedModerator) {
+          <p class="muted">
+            Select a moderator to manage course assignments.
+          </p>
+        } @else {
+          <form
+            [formGroup]="assignmentForm"
+            (ngSubmit)="saveAssignments()"
+          >
+            <p class="muted">
+              Select all courses this moderator should be responsible for.
+              Saving will replace their existing assignments.
+            </p>
+
+            @if (semesters().length === 0) {
+              <p class="muted">
+                No semesters or courses are available.
+              </p>
+            } @else {
+              <mat-form-field appearance="outline" class="full-width">
+                <mat-label>Assigned Courses</mat-label>
+
+                <mat-select
+                  formControlName="courseIds"
+                  multiple
+                  [disabled]="saving()"
+                >
+                  @for (semester of semesters(); track semester.id) {
+                    <mat-optgroup
+                      [label]="'Semester ' + semester.number + ' — ' + semester.name"
+                    >
+                      @for (course of semester.courses; track course.id) {
+                        <mat-option [value]="course.id">
+                          {{ course.code }} — {{ course.title }}
+                        </mat-option>
+                      }
+                    </mat-optgroup>
+                  }
+                </mat-select>
+              </mat-form-field>
+            }
+
+            <p class="muted">
+              Selected courses:
+              {{ assignmentForm.controls.courseIds.value.length }}
+            </p>
+
+            <div class="actions">
+              <button
+                mat-raised-button
+                color="primary"
+                type="submit"
+                [disabled]="saving() || semesters().length === 0"
+              >
+                {{ saving() ? 'Saving...' : 'Save Assignments' }}
+              </button>
+
+              <button
+                mat-button
+                type="button"
+                [disabled]="saving()"
+                (click)="resetAssignments()"
+              >
+                Reset
+              </button>
+            </div>
+          </form>
+        }
+      </mat-card-content>
+    </mat-card>
+  </div>
+
+  @if (selectedModerator) {
+    <mat-card class="mt">
+      <mat-card-header>
+        <mat-card-title>
+          Current Assigned Courses
+        </mat-card-title>
+      </mat-card-header>
+
+      <mat-card-content>
+        @if (selectedModerator.courses.length === 0) {
+          <p class="muted">
+            This moderator has no assigned courses.
+          </p>
+        } @else {
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Course Code</th>
+                  <th>Course Title</th>
+                </tr>
+              </thead>
+
+              <tbody>
+                @for (
+                  course of selectedModerator.courses;
+                  track course.id
+                ) {
+                  <tr>
+                    <td>{{ course.code }}</td>
+                    <td>{{ course.title }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      </mat-card-content>
+    </mat-card>
+  }
+}
