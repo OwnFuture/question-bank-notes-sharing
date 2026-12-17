@@ -1,6 +1,47 @@
+
 <h1 class="page-title">Home</h1>
-<mat-card>
-  <mat-card-content>
-    <p class="muted">TODO — New uploads from followed courses; semesters and their courses.</p>
-  </mat-card-content>
-</mat-card>
+
+@if (loading()) {
+  <p class="muted">Loading semesters and courses...</p>
+} @else if (error()) {
+  <mat-card>
+    <mat-card-content>
+      <p class="muted">{{ error() }}</p>
+    </mat-card-content>
+  </mat-card>
+} @else {
+  <section class="catalog-section">
+    <h2>Semesters & Courses</h2>
+
+    @for (semester of semesters(); track semester.id) {
+      <mat-card class="semester-card">
+        <mat-card-header>
+          <mat-card-title>
+            Semester {{ semester.number }} — {{ semester.name }}
+          </mat-card-title>
+        </mat-card-header>
+
+        <mat-card-content>
+          @if (semester.courses.length > 0) {
+            <div class="course-list">
+              @for (course of semester.courses; track course.id) {
+                <div class="course-item">
+                  <strong>{{ course.code }}</strong>
+                  <span>{{ course.title }}</span>
+                </div>
+              }
+            </div>
+          } @else {
+            <p class="muted">No courses available in this semester.</p>
+          }
+        </mat-card-content>
+      </mat-card>
+    } @empty {
+      <mat-card>
+        <mat-card-content>
+          <p class="muted">No semesters available.</p>
+        </mat-card-content>
+      </mat-card>
+    }
+  </section>
+}

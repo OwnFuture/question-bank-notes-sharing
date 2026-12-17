@@ -1,6 +1,130 @@
-<h1 class="page-title">My uploads</h1>
+
+<h1 class="page-title">My Uploads</h1>
+
 <mat-card>
   <mat-card-content>
-    <p class="muted">TODO — UP-04: status and reject reason; delete pending.</p>
+
+    <!-- Loading -->
+    @if (loading) {
+      <mat-progress-bar mode="indeterminate"></mat-progress-bar>
+      <p class="muted">Loading your uploads...</p>
+    }
+
+    <!-- Success Message -->
+    @if (successMessage) {
+      <p class="success-message">{{ successMessage }}</p>
+    }
+
+    <!-- Error Message -->
+    @if (errorMessage) {
+      <p class="error-message">{{ errorMessage }}</p>
+    }
+
+    <!-- Empty State -->
+    @if (!loading && uploads.length === 0 && !errorMessage) {
+      <div class="empty-state">
+        <h3>No uploads found</h3>
+        <p class="muted">
+          You haven't uploaded any resources yet.
+        </p>
+      </div>
+    }
+
+    <!-- Upload List -->
+    @if (uploads.length > 0) {
+      <div class="uploads-list">
+
+        @for (upload of uploads; track upload.id) {
+          <mat-card class="upload-card">
+            <mat-card-content>
+
+              <div class="upload-header">
+                <div>
+                  <h3>{{ upload.title }}</h3>
+                  <p class="muted">
+                    {{ upload.courseCode }} ·
+                    {{ getTypeLabel(upload.type) }}
+
+                    @if (upload.examType !== null) {
+                      · {{ getExamTypeLabel(upload.examType) }}
+                    }
+
+                    · {{ upload.year }}
+                  </p>
+                </div>
+
+                <!-- Status -->
+                <span
+                  class="status-badge"
+                  [class.pending]="upload.status === ResourceStatus.Pending"
+                  [class.approved]="upload.status === ResourceStatus.Approved"
+                  [class.rejected]="upload.status === ResourceStatus.Rejected"
+                >
+                  {{ getStatusLabel(upload.status) }}
+                </span>
+              </div>
+
+              <div class="upload-dates">
+                <p>
+                  <strong>Uploaded:</strong>
+                  {{ upload.createdAt | date:'medium' }}
+                </p>
+
+                @if (upload.reviewedAt) {
+                  <p>
+                    <strong>Reviewed:</strong>
+                    {{ upload.reviewedAt | date:'medium' }}
+                  </p>
+                }
+              </div>
+
+              <!-- Rejection Reason -->
+              @if (
+                upload.status === ResourceStatus.Rejected &&
+                upload.rejectReason
+              ) {
+                <div class="rejection-reason">
+                  <strong>Rejection Reason</strong>
+                  <p>{{ upload.rejectReason }}</p>
+                </div>
+              }
+
+              <!-- Pending Delete Action -->
+              @if (upload.status === ResourceStatus.Pending) {
+                <div class="upload-actions">
+                  <button
+                    mat-raised-button
+                    color="warn"
+                    type="button"
+                    [disabled]="deletingId !== null"
+                    (click)="deleteUpload(upload)"
+                  >
+                    {{
+                      deletingId === upload.id
+                        ? 'Deleting...'
+                        : 'Delete'
+                    }}
+                  </button>
+                </div>
+              }
+
+            </mat-card-content>
+          </mat-card>
+        }
+
+      </div>
+
+      <!-- Pagination -->
+      <mat-paginator
+        [length]="total"
+        [pageIndex]="page - 1"
+        [pageSize]="pageSize"
+        [pageSizeOptions]="[10, 20, 50]"
+        [disabled]="loading"
+        (page)="onPageChange($event)"
+        aria-label="My uploads pagination"
+      ></mat-paginator>
+    }
+
   </mat-card-content>
 </mat-card>

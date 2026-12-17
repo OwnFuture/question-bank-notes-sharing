@@ -1,6 +1,169 @@
-<h1 class="page-title">Resource</h1>
-<mat-card>
-  <mat-card-content>
-    <p class="muted">TODO — BRW-03 details, DL-01 download (Blob + saveBlobResponse), VOTE-01 upvote, delete (BR-11).</p>
-  </mat-card-content>
-</mat-card>
+<h1 class="page-title">Resource Details</h1>
+
+@if (loading) {
+  <mat-progress-bar mode="indeterminate"></mat-progress-bar>
+}
+
+@if (errorMessage) {
+  <mat-card class="error-card">
+    <mat-card-content>
+      <p class="error-message">{{ errorMessage }}</p>
+    </mat-card-content>
+  </mat-card>
+}
+
+@if (successMessage) {
+  <mat-card class="success-card">
+    <mat-card-content>
+      <p class="success-message">{{ successMessage }}</p>
+    </mat-card-content>
+  </mat-card>
+}
+
+@if (resource; as item) {
+  <mat-card class="resource-card">
+    <mat-card-header>
+      <mat-card-title>{{ item.title }}</mat-card-title>
+      <mat-card-subtitle>
+        {{ item.courseCode }} — {{ item.courseTitle }}
+      </mat-card-subtitle>
+    </mat-card-header>
+
+    <mat-card-content>
+      <div class="resource-info">
+        <p>
+          <strong>Resource Type:</strong>
+          {{ getTypeLabel(item.type) }}
+        </p>
+
+        @if (item.examType !== null) {
+          <p>
+            <strong>Exam Type:</strong>
+            {{ getExamTypeLabel(item.examType) }}
+          </p>
+        }
+
+        <p>
+          <strong>Year:</strong>
+          {{ item.year }}
+        </p>
+
+        <p>
+          <strong>Uploader:</strong>
+          {{ item.uploaderName }}
+        </p>
+
+        <p>
+          <strong>Status:</strong>
+          {{ getStatusLabel(item.status) }}
+        </p>
+
+        <p>
+          <strong>Uploaded:</strong>
+          {{ item.createdAt | date: 'medium' }}
+        </p>
+
+        <p>
+          <strong>File Name:</strong>
+          {{ item.originalName }}
+        </p>
+
+        <p>
+          <strong>File Type:</strong>
+          {{ item.contentType }}
+        </p>
+
+        <p>
+          <strong>File Size:</strong>
+          {{ formatFileSize(item.sizeBytes) }}
+        </p>
+      </div>
+
+      @if (item.description) {
+        <div class="resource-description">
+          <h3>Description</h3>
+          <p>{{ item.description }}</p>
+        </div>
+      }
+
+      @if (item.tags.length > 0) {
+        <div class="resource-tags">
+          <h3>Tags</h3>
+
+          @for (tag of item.tags; track tag) {
+            <span class="resource-tag">{{ tag }}</span>
+          }
+        </div>
+      }
+
+      @if (item.status === ResourceStatus.Rejected && item.rejectReason) {
+        <div class="rejection-info">
+          <h3>Rejection Reason</h3>
+          <p>{{ item.rejectReason }}</p>
+        </div>
+      }
+
+      <div class="resource-stats">
+        <p>
+          <strong>Upvotes:</strong>
+          {{ item.upvoteCount }}
+        </p>
+
+        <p>
+          <strong>Downloads:</strong>
+          {{ item.downloadCount }}
+        </p>
+      </div>
+    </mat-card-content>
+
+    <mat-card-actions>
+      @if (item.status === ResourceStatus.Approved) {
+        <button
+          mat-raised-button
+          color="primary"
+          type="button"
+          [disabled]="downloading"
+          (click)="download()"
+        >
+          {{ downloading ? 'Downloading...' : 'Download' }}
+        </button>
+
+        @if (isStudent) {
+          <button
+            mat-raised-button
+            [color]="item.hasUpvoted ? 'accent' : 'primary'"
+            type="button"
+            [disabled]="voting"
+            (click)="toggleVote()"
+          >
+            @if (voting) {
+              Updating...
+            } @else {
+              {{ item.hasUpvoted ? 'Remove Upvote' : 'Upvote' }}
+            }
+          </button>
+        }
+      }
+
+      @if (canDelete) {
+        <button
+          mat-raised-button
+          color="warn"
+          type="button"
+          [disabled]="deleting"
+          (click)="deleteResource()"
+        >
+          {{ deleting ? 'Deleting...' : 'Delete Resource' }}
+        </button>
+      }
+    </mat-card-actions>
+  </mat-card>
+}
+
+@if (!loading && !resource && !errorMessage && !successMessage) {
+  <mat-card>
+    <mat-card-content>
+      <p>Resource not found.</p>
+    </mat-card-content>
+  </mat-card>
+}

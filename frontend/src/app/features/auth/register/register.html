@@ -1,13 +1,135 @@
+
 <div class="wrap">
   <mat-card class="card">
     <mat-card-header>
       <mat-icon mat-card-avatar class="logo">menu_book</mat-icon>
       <mat-card-title>Create an account</mat-card-title>
-      <mat-card-subtitle>Students only — moderators are set by the admin</mat-card-subtitle>
+      <mat-card-subtitle>
+        Students only — moderators are set by the admin
+      </mat-card-subtitle>
     </mat-card-header>
+
     <mat-card-content>
-      <!-- TODO — AUTH-02: name, email, roll number, batch, password (min 8). -->
-      <p class="hint">TODO — AUTH-02: name, email, roll number, batch, password (min 8).</p>
+      <form [formGroup]="registerForm" (ngSubmit)="onSubmit()">
+
+        <mat-form-field appearance="outline">
+          <mat-label>Full Name</mat-label>
+          <input
+            matInput
+            type="text"
+            formControlName="name"
+            placeholder="Enter your full name"
+            autocomplete="name"
+          />
+
+          @if (registerForm.controls.name.touched &&
+               registerForm.controls.name.hasError('required')) {
+            <mat-error>Name is required.</mat-error>
+          }
+        </mat-form-field>
+
+        <mat-form-field appearance="outline">
+          <mat-label>Email</mat-label>
+          <input
+            matInput
+            type="email"
+            formControlName="email"
+            placeholder="Enter your email"
+            autocomplete="email"
+          />
+
+          @if (registerForm.controls.email.touched &&
+               registerForm.controls.email.hasError('required')) {
+            <mat-error>Email is required.</mat-error>
+          }
+
+          @if (registerForm.controls.email.touched &&
+               registerForm.controls.email.hasError('email')) {
+            <mat-error>Enter a valid email address.</mat-error>
+          }
+        </mat-form-field>
+
+        <mat-form-field appearance="outline">
+          <mat-label>Roll Number</mat-label>
+          <input
+            matInput
+            type="text"
+            formControlName="rollNo"
+            placeholder="Enter your roll number"
+          />
+
+          @if (registerForm.controls.rollNo.touched &&
+               registerForm.controls.rollNo.hasError('required')) {
+            <mat-error>Roll number is required.</mat-error>
+          }
+        </mat-form-field>
+
+        <mat-form-field appearance="outline">
+          <mat-label>Batch</mat-label>
+          <input
+            matInput
+            type="text"
+            formControlName="batch"
+            placeholder="Enter your batch"
+          />
+
+          @if (registerForm.controls.batch.touched &&
+               registerForm.controls.batch.hasError('required')) {
+            <mat-error>Batch is required.</mat-error>
+          }
+        </mat-form-field>
+
+        <mat-form-field appearance="outline">
+          <mat-label>Password</mat-label>
+          <input
+            matInput
+            [type]="showPassword() ? 'text' : 'password'"
+            formControlName="password"
+            placeholder="At least 8 characters"
+            autocomplete="new-password"
+          />
+
+          <button
+            mat-icon-button
+            matSuffix
+            type="button"
+            (click)="togglePasswordVisibility()"
+            [attr.aria-label]="showPassword() ? 'Hide password' : 'Show password'"
+          >
+            <mat-icon>
+              {{ showPassword() ? 'visibility_off' : 'visibility' }}
+            </mat-icon>
+          </button>
+
+          @if (registerForm.controls.password.touched &&
+               registerForm.controls.password.hasError('required')) {
+            <mat-error>Password is required.</mat-error>
+          }
+
+          @if (registerForm.controls.password.touched &&
+               registerForm.controls.password.hasError('minlength')) {
+            <mat-error>Password must be at least 8 characters.</mat-error>
+          }
+        </mat-form-field>
+
+        @if (errorMessage()) {
+          <p class="error" role="alert">{{ errorMessage() }}</p>
+        }
+
+        <button
+          mat-flat-button
+          type="submit"
+          [disabled]="isSubmitting()"
+        >
+          {{ isSubmitting() ? 'Creating account...' : 'Create Account' }}
+        </button>
+
+      </form>
+
+      <p class="hint">
+        Already have an account?
+        <a routerLink="/login">Sign in</a>
+      </p>
     </mat-card-content>
   </mat-card>
 </div>

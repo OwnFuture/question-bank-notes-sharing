@@ -1,6 +1,279 @@
-<h1 class="page-title">Courses</h1>
-<mat-card>
-  <mat-card-content>
-    <p class="muted">TODO — CAT-01: add and edit courses.</p>
-  </mat-card-content>
-</mat-card>
+
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Catalog Management</h1>
+    <p class="page-subtitle">
+      Manage semesters and courses in the academic catalog.
+    </p>
+  </div>
+</div>
+
+@if (successMessage) {
+  <div class="success-message" role="status">
+    {{ successMessage }}
+  </div>
+}
+
+@if (errorMessage) {
+  <div class="error-text" role="alert">
+    {{ errorMessage }}
+  </div>
+}
+
+@if (loading()) {
+  <mat-card>
+    <mat-card-content>
+      <p class="muted">Loading catalog...</p>
+    </mat-card-content>
+  </mat-card>
+} @else {
+  <div class="grid-2">
+    <mat-card>
+      <mat-card-header>
+        <mat-card-title>Semesters</mat-card-title>
+      </mat-card-header>
+
+      <mat-card-content>
+        @if (semesters().length === 0) {
+          <p class="muted">No semesters found. Create your first semester.</p>
+        } @else {
+          <div class="semester-list">
+            @for (semester of semesters(); track semester.id) {
+              <div
+                class="semester-item"
+                [class.selected]="selectedSemesterId() === semester.id"
+              >
+                <button
+                  mat-button
+                  type="button"
+                  class="semester-select"
+                  (click)="selectSemester(semester.id)"
+                >
+                  <span>
+                    **Semester {{ semester.number }}**
+                    <span class="muted">{{ semester.name }}</span>
+                  </span>
+                </button>
+
+                <button
+                  mat-button
+                  type="button"
+                  color="primary"
+                  [disabled]="savingSemester() || savingCourse()"
+                  (click)="startEditSemester(semester)"
+                >
+                  Edit
+                </button>
+              </div>
+            }
+          </div>
+        }
+      </mat-card-content>
+    </mat-card>
+
+    <mat-card>
+      <mat-card-header>
+        <mat-card-title>
+          {{ editingSemesterId() ? 'Edit Semester' : 'Add Semester' }}
+        </mat-card-title>
+      </mat-card-header>
+
+      <mat-card-content>
+        <form [formGroup]="semesterForm" (ngSubmit)="saveSemester()">
+          <mat-form-field appearance="outline" class="full-width">
+            <mat-label>Semester Number</mat-label>
+            <input
+              matInput
+              type="number"
+              min="1"
+              max="8"
+              formControlName="number"
+            />
+
+            @if (semesterForm.controls.number.hasError('required')) {
+              <mat-error>Semester number is required.</mat-error>
+            }
+            @if (
+              semesterForm.controls.number.hasError('min') ||
+              semesterForm.controls.number.hasError('max')
+            ) {
+              <mat-error>Semester number must be between 1 and 8.</mat-error>
+            }
+          </mat-form-field>
+
+          <mat-form-field appearance="outline" class="full-width">
+            <mat-label>Semester Name</mat-label>
+            <input
+              matInput
+              formControlName="name"
+              maxlength="100"
+              placeholder="e.g. First Semester"
+            />
+
+            @if (semesterForm.controls.name.hasError('required')) {
+              <mat-error>Semester name is required.</mat-error>
+            }
+            @if (semesterForm.controls.name.hasError('maxlength')) {
+              <mat-error>Maximum 100 characters allowed.</mat-error>
+            }
+          </mat-form-field>
+
+          <div class="actions">
+            <button
+              mat-raised-button
+              color="primary"
+              type="submit"
+              [disabled]="savingSemester() || savingCourse()"
+            >
+              {{ savingSemester() ? 'Saving...' : (editingSemesterId() ? 'Update Semester' : 'Create Semester') }}
+            </button>
+
+            @if (editingSemesterId()) {
+              <button
+                mat-button
+                type="button"
+                [disabled]="savingSemester()"
+                (click)="cancelSemesterEdit()"
+              >
+                Cancel
+              </button>
+            }
+          </div>
+        </form>
+      </mat-card-content>
+    </mat-card>
+  </div>
+
+  <mat-card class="mt">
+    <mat-card-header>
+      <mat-card-title>
+        {{ selectedSemester ? 'Courses — ' + selectedSemester.name : 'Courses' }}
+      </mat-card-title>
+    </mat-card-header>
+
+    <mat-card-content>
+      @if (!selectedSemester) {
+        <p class="muted">Select a semester to view its courses.</p>
+      } @else if (selectedSemester.courses.length === 0) {
+        <p class="muted">No courses found in this semester.</p>
+      } @else {
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Course Code</th>
+                <th>Course Title</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+
+            <tbody>
+              @for (course of selectedSemester.courses; track course.id) {
+                <tr>
+                  <td>{{ course.code }}</td>
+                  <td>{{ course.title }}</td>
+                  <td>
+                    <button
+                      mat-button
+                      color="primary"
+                      type="button"
+                      [disabled]="savingSemester() || savingCourse()"
+                      (click)="startEditCourse(course)"
+                    >
+                      Edit
+                    </button>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </mat-card-content>
+  </mat-card>
+
+  <mat-card class="mt">
+    <mat-card-header>
+      <mat-card-title>
+        {{ editingCourseId() ? 'Edit Course' : 'Add Course' }}
+      </mat-card-title>
+    </mat-card-header>
+
+    <mat-card-content>
+      <form [formGroup]="courseForm" (ngSubmit)="saveCourse()">
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Semester</mat-label>
+          <mat-select formControlName="semesterId">
+            @for (semester of semesters(); track semester.id) {
+              <mat-option [value]="semester.id">
+                Semester {{ semester.number }} — {{ semester.name }}
+              </mat-option>
+            }
+          </mat-select>
+
+          @if (courseForm.controls.semesterId.hasError('required')) {
+            <mat-error>Please select a semester.</mat-error>
+          }
+        </mat-form-field>
+
+        <div class="form-row">
+          <mat-form-field appearance="outline">
+            <mat-label>Course Code</mat-label>
+            <input
+              matInput
+              formControlName="code"
+              maxlength="20"
+              placeholder="e.g. CSE-1101"
+            />
+
+            @if (courseForm.controls.code.hasError('required')) {
+              <mat-error>Course code is required.</mat-error>
+            }
+            @if (courseForm.controls.code.hasError('maxlength')) {
+              <mat-error>Maximum 20 characters allowed.</mat-error>
+            }
+          </mat-form-field>
+
+          <mat-form-field appearance="outline">
+            <mat-label>Course Title</mat-label>
+            <input
+              matInput
+              formControlName="title"
+              maxlength="200"
+              placeholder="e.g. Introduction to Programming"
+            />
+
+            @if (courseForm.controls.title.hasError('required')) {
+              <mat-error>Course title is required.</mat-error>
+            }
+            @if (courseForm.controls.title.hasError('maxlength')) {
+              <mat-error>Maximum 200 characters allowed.</mat-error>
+            }
+          </mat-form-field>
+        </div>
+
+        <div class="actions">
+          <button
+            mat-raised-button
+            color="primary"
+            type="submit"
+            [disabled]="savingCourse() || savingSemester() || semesters().length === 0"
+          >
+            {{ savingCourse() ? 'Saving...' : (editingCourseId() ? 'Update Course' : 'Create Course') }}
+          </button>
+
+          @if (editingCourseId()) {
+            <button
+              mat-button
+              type="button"
+              [disabled]="savingCourse()"
+              (click)="cancelCourseEdit()"
+            >
+              Cancel
+            </button>
+          }
+        </div>
+      </form>
+    </mat-card-content>
+  </mat-card>
+}
