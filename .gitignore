@@ -16,4 +16,5 @@ Thumbs.db
 .idea/
 .vscode/*
 !.vscode/extensions.json
-storage/
+# আপলোড করা ফাইল (শুধু API প্রজেক্টের মূলের storage ফোল্ডার)
+/backend/src/QuestionBank.Api/storage/
