@@ -1,8 +1,10 @@
+
 @use '@angular/material' as mat;
 
 // Stock Material 3 theme. Change the palette here to re-brand the whole app.
 html {
   color-scheme: light;
+
   @include mat.theme(
     (
       color: (
@@ -23,7 +25,8 @@ body {
   font: var(--mat-sys-body-medium);
 }
 
-/* ---------- a few layout helpers; everything else comes from Material ---------- */
+/* ---------- Global layout helpers ---------- */
+
 .page-header {
   margin-bottom: 24px;
 }
@@ -111,7 +114,7 @@ a {
   color: var(--mat-sys-primary);
 }
 
-// Space between a card's header and its content (outlined field labels float above the border).
+// Space between a card's header and its content.
 .mat-mdc-card-header + .mat-mdc-card-content {
   padding-top: 16px;
 }
@@ -120,7 +123,7 @@ a {
   align-items: stretch;
 }
 
-// Destructive buttons (M3 has no color="warn"): <button mat-button class="danger">
+// Destructive buttons.
 .danger {
   @include mat.button-overrides(
     (
@@ -128,4 +131,82 @@ a {
       outlined-label-text-color: var(--mat-sys-error),
     )
   );
+}
+
+/* ---------- Success message ---------- */
+
+.success-message {
+  padding: 12px 16px;
+  margin-bottom: 16px;
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-left: 4px solid var(--mat-sys-primary);
+  border-radius: 8px;
+  background: var(--mat-sys-surface-container);
+  color: var(--mat-sys-on-surface);
+  font: var(--mat-sys-body-medium);
+}
+
+/* ---------- Catalog Admin: Semester list ---------- */
+
+.semester-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.semester-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: 8px;
+  background: var(--mat-sys-surface);
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease;
+}
+
+.semester-item.selected {
+  border-color: var(--mat-sys-primary);
+  background: var(--mat-sys-secondary-container);
+}
+
+.semester-select {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+  white-space: normal;
+}
+
+.semester-select span {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  align-items: flex-start;
+}
+
+/* ---------- Catalog Admin: Responsive layout ---------- */
+
+@media (max-width: 600px) {
+  .grid-2 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .semester-item {
+    padding: 6px 8px;
+  }
+
+  .form-row {
+    flex-direction: column;
+  }
+
+  .form-row > mat-form-field {
+    width: 100%;
+  }
+
+  .page-header {
+    margin-bottom: 16px;
+  }
 }
