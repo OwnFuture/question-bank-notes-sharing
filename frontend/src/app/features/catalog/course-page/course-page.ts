@@ -1,7 +1,7 @@
 
 import { DatePipe } from '@angular/common';
 import { Component, OnInit, inject, signal } from '@angular/core';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { MatCardModule } from '@angular/material/card';
 
 import { CatalogService } from '../catalog.service';
@@ -21,6 +21,7 @@ import {
 })
 export class CoursePage implements OnInit {
   private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
   private readonly catalogService = inject(CatalogService);
 
   readonly course = signal<CourseDetail | null>(null);
@@ -42,6 +43,10 @@ export class CoursePage implements OnInit {
   readonly totalResources = signal(0);
   readonly currentPage = signal(1);
   readonly pageSize = 20;
+
+  readonly popularCurrentPage = signal(1);
+  readonly totalPopularResources = signal(0);
+  readonly popularPageSize = 20;
 
   readonly selectedType = signal<ResourceType | undefined>(undefined);
   readonly selectedExamType = signal<ExamType | undefined>(undefined);
@@ -114,11 +119,12 @@ export class CoursePage implements OnInit {
 
     this.catalogService.getPopularResources(
       this.courseId,
-      1,
-      this.pageSize
+      this.popularCurrentPage(),
+      this.popularPageSize,
     ).subscribe({
-      next: (result) => {
+      next: (result: PagedResult<PopularResource>) => {
         this.popularResources.set(result.items);
+        this.totalPopularResources.set(result.total);
         this.loadingPopular.set(false);
       },
       error: () => {
@@ -126,6 +132,27 @@ export class CoursePage implements OnInit {
         this.loadingPopular.set(false);
       },
     });
+  }
+
+  /** Move to another popular resources page. */
+  goToPopularPage(page: number): void {
+    const totalPages = this.totalPopularPages;
+
+    if (
+      page < 1 ||
+      page > totalPages ||
+      page === this.popularCurrentPage()
+    ) {
+      return;
+    }
+
+    this.popularCurrentPage.set(page);
+    this.loadPopularResources();
+  }
+
+  /** Navigate to resource details. */
+  openResource(resourceId: string): void {
+    void this.router.navigate(['/resources', resourceId]);
   }
 
   /** Follow or unfollow this course. */
@@ -215,5 +242,11 @@ export class CoursePage implements OnInit {
 
   get totalPages(): number {
     return Math.ceil(this.totalResources() / this.pageSize);
+  }
+
+  get totalPopularPages(): number {
+    return Math.ceil(
+      this.totalPopularResources() / this.popularPageSize,
+    );
   }
 }

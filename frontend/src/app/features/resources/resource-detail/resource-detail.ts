@@ -1,3 +1,4 @@
+
 import {
   Component,
   effect,
@@ -202,10 +203,19 @@ export class ResourceDetailPage implements OnDestroy {
         },
         error: (error: HttpErrorResponse) => {
           this.voting = false;
-          this.errorMessage = this.getErrorMessage(
-            error,
-            'Unable to update your vote.',
-          );
+
+          if (error.status === 403) {
+            this.errorMessage =
+              'Only students with permission can vote on this resource.';
+          } else if (error.status === 404) {
+            this.errorMessage =
+              'This resource is no longer available for voting.';
+          } else {
+            this.errorMessage = this.getErrorMessage(
+              error,
+              'Unable to update your vote.',
+            );
+          }
         },
       });
   }

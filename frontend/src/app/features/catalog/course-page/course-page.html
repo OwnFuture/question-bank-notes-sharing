@@ -50,7 +50,14 @@
       <p class="muted">Loading popular resources...</p>
     } @else if (popularError()) {
       <p class="muted">{{ popularError() }}</p>
+      <button type="button" (click)="loadPopularResources()">
+        Retry
+      </button>
     } @else if (popularResources().length > 0) {
+
+      <p>
+        Total Popular Resources: {{ totalPopularResources() }}
+      </p>
 
       @for (item of popularResources(); track item.resource.id) {
         <mat-card class="resource-card">
@@ -74,8 +81,40 @@
             <p>
               Popularity Score: {{ item.popularityScore }}
             </p>
+
+            <button
+              type="button"
+              (click)="openResource(item.resource.id)"
+            >
+              View Resource Details
+            </button>
           </mat-card-content>
         </mat-card>
+      }
+
+      <!-- Popular Resources Pagination -->
+      @if (totalPopularPages > 1) {
+        <div class="pagination">
+          <button
+            type="button"
+            [disabled]="popularCurrentPage() <= 1 || loadingPopular()"
+            (click)="goToPopularPage(popularCurrentPage() - 1)"
+          >
+            Previous
+          </button>
+
+          <span>
+            Page {{ popularCurrentPage() }} of {{ totalPopularPages }}
+          </span>
+
+          <button
+            type="button"
+            [disabled]="popularCurrentPage() >= totalPopularPages || loadingPopular()"
+            (click)="goToPopularPage(popularCurrentPage() + 1)"
+          >
+            Next
+          </button>
+        </div>
       }
 
     } @else {
@@ -189,7 +228,7 @@
         </mat-card>
       }
 
-      <!-- Pagination -->
+      <!-- Resource Pagination -->
       <div class="pagination">
         <button
           type="button"
