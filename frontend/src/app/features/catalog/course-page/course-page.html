@@ -26,19 +26,25 @@
         Followers: {{ courseData.followerCount }}
       </p>
 
-      <button
-        type="button"
-        [disabled]="followLoading()"
-        (click)="toggleFollow()"
-      >
-        @if (followLoading()) {
-          Please wait...
-        } @else if (following()) {
-          Unfollow Course
-        } @else {
-          Follow Course
+      @if (isStudent()) {
+        <button
+          type="button"
+          [disabled]="followLoading()"
+          (click)="toggleFollow()"
+        >
+          @if (followLoading()) {
+            Please wait...
+          } @else if (following()) {
+            Unfollow Course
+          } @else {
+            Follow Course
+          }
+        </button>
+
+        @if (followError()) {
+          <p class="error-message">{{ followError() }}</p>
         }
-      </button>
+      }
     </mat-card-content>
   </mat-card>
 
@@ -92,7 +98,6 @@
         </mat-card>
       }
 
-      <!-- Popular Resources Pagination -->
       @if (totalPopularPages > 1) {
         <div class="pagination">
           <button
@@ -126,7 +131,6 @@
   <section class="catalog-section">
     <h2>Course Resources</h2>
 
-    <!-- Search -->
     <div class="filter-group">
       <label for="resource-search">Search resources</label>
       <input
@@ -138,7 +142,6 @@
       />
     </div>
 
-    <!-- Type Filter -->
     <div class="filter-group">
       <label for="resource-type">Resource Type</label>
       <select
@@ -154,7 +157,6 @@
       </select>
     </div>
 
-    <!-- Exam Type Filter -->
     <div class="filter-group">
       <label for="exam-type">Exam Type</label>
       <select
@@ -169,7 +171,6 @@
       </select>
     </div>
 
-    <!-- Year Filter -->
     <div class="filter-group">
       <label for="resource-year">Year</label>
       <input
@@ -185,7 +186,6 @@
       Clear Filters
     </button>
 
-    <!-- Resource List -->
     @if (loadingResources()) {
       <p class="muted">Loading resources...</p>
     } @else if (resourceError()) {
@@ -228,11 +228,10 @@
         </mat-card>
       }
 
-      <!-- Resource Pagination -->
       <div class="pagination">
         <button
           type="button"
-          [disabled]="currentPage() <= 1"
+          [disabled]="currentPage() <= 1 || loadingResources()"
           (click)="goToPage(currentPage() - 1)"
         >
           Previous
@@ -244,7 +243,7 @@
 
         <button
           type="button"
-          [disabled]="currentPage() >= totalPages"
+          [disabled]="currentPage() >= totalPages || loadingResources()"
           (click)="goToPage(currentPage() + 1)"
         >
           Next

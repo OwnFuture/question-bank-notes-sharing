@@ -1,9 +1,10 @@
 
 import { DatePipe } from '@angular/common';
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, inject, signal, computed } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { MatCardModule } from '@angular/material/card';
 
+import { AuthService } from '../../../core/auth/auth.service';
 import { CatalogService } from '../catalog.service';
 import {
   CourseDetail,
@@ -23,6 +24,9 @@ export class CoursePage implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly catalogService = inject(CatalogService);
+  private readonly auth = inject(AuthService);
+
+  readonly isStudent = computed(() => this.auth.role() === 'Student');
 
   readonly course = signal<CourseDetail | null>(null);
 
@@ -35,6 +39,7 @@ export class CoursePage implements OnInit {
 
   readonly following = signal(false);
   readonly followLoading = signal(false);
+  readonly followError = signal<string | null>(null);
 
   readonly error = signal<string | null>(null);
   readonly resourceError = signal<string | null>(null);
@@ -69,7 +74,6 @@ export class CoursePage implements OnInit {
     this.loadPopularResources();
   }
 
-  /** Load course details. */
   loadCourse(): void {
     this.loadingCourse.set(true);
     this.error.set(null);
@@ -87,7 +91,6 @@ export class CoursePage implements OnInit {
     });
   }
 
-  /** Load approved resources with filters and pagination. */
   loadResources(): void {
     this.loadingResources.set(true);
     this.resourceError.set(null);
@@ -112,7 +115,6 @@ export class CoursePage implements OnInit {
     });
   }
 
-  /** Load popular resources for this course. */
   loadPopularResources(): void {
     this.loadingPopular.set(true);
     this.popularError.set(null);
@@ -134,7 +136,6 @@ export class CoursePage implements OnInit {
     });
   }
 
-  /** Move to another popular resources page. */
   goToPopularPage(page: number): void {
     const totalPages = this.totalPopularPages;
 
@@ -150,24 +151,24 @@ export class CoursePage implements OnInit {
     this.loadPopularResources();
   }
 
-  /** Navigate to resource details. */
   openResource(resourceId: string): void {
     void this.router.navigate(['/resources', resourceId]);
   }
 
-  /** Follow or unfollow this course. */
   toggleFollow(): void {
-    if (this.followLoading()) return;
+    if (!this.isStudent() || this.followLoading()) return;
 
     this.followLoading.set(true);
+    this.followError.set(null);
 
-    const request = this.following()
+    const wasFollowing = this.following();
+
+    const request = wasFollowing
       ? this.catalogService.unfollowCourse(this.courseId)
       : this.catalogService.followCourse(this.courseId);
 
     request.subscribe({
       next: () => {
-        const wasFollowing = this.following();
         this.following.set(!wasFollowing);
 
         this.course.update(course =>
@@ -175,8 +176,10 @@ export class CoursePage implements OnInit {
             ? {
                 ...course,
                 isFollowing: !wasFollowing,
-                followerCount: course.followerCount +
-                  (wasFollowing ? -1 : 1),
+                followerCount: Math.max(
+                  0,
+                  course.followerCount + (wasFollowing ? -1 : 1),
+                ),
               }
             : null
         );
@@ -184,36 +187,34 @@ export class CoursePage implements OnInit {
         this.followLoading.set(false);
       },
       error: () => {
+        this.followError.set(
+          'Unable to update course follow status. Please try again.',
+        );
         this.followLoading.set(false);
       },
     });
   }
 
-  /** Apply resource type filter. */
   setType(type: ResourceType | undefined): void {
     this.selectedType.set(type);
     this.resetAndLoadResources();
   }
 
-  /** Apply exam type filter. */
   setExamType(examType: ExamType | undefined): void {
     this.selectedExamType.set(examType);
     this.resetAndLoadResources();
   }
 
-  /** Apply year filter. */
   setYear(year: number | undefined): void {
     this.selectedYear.set(year);
     this.resetAndLoadResources();
   }
 
-  /** Update search query. */
   setSearchQuery(query: string): void {
     this.searchQuery.set(query);
     this.resetAndLoadResources();
   }
 
-  /** Clear all resource filters. */
   clearFilters(): void {
     this.selectedType.set(undefined);
     this.selectedExamType.set(undefined);
@@ -222,7 +223,6 @@ export class CoursePage implements OnInit {
     this.resetAndLoadResources();
   }
 
-  /** Move to another resource page. */
   goToPage(page: number): void {
     const totalPages = Math.ceil(this.totalResources() / this.pageSize);
 
@@ -234,7 +234,6 @@ export class CoursePage implements OnInit {
     this.loadResources();
   }
 
-  /** Reset pagination and reload resources after filter changes. */
   private resetAndLoadResources(): void {
     this.currentPage.set(1);
     this.loadResources();
