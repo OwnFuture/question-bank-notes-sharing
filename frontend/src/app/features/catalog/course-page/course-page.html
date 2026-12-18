@@ -1,6 +1,257 @@
-<h1 class="page-title">Course</h1>
-<mat-card>
-  <mat-card-content>
-    <p class="muted">TODO — BRW-01 filters (type, year), paginated list, VOTE-02 popular list, FOL-01 follow button. Read the :id route input.</p>
-  </mat-card-content>
-</mat-card>
+
+<h1 class="page-title">Course Details</h1>
+
+@if (loadingCourse()) {
+  <p class="muted">Loading course details...</p>
+} @else if (error()) {
+  <mat-card>
+    <mat-card-content>
+      <p class="muted">{{ error() }}</p>
+    </mat-card-content>
+  </mat-card>
+} @else if (course(); as courseData) {
+
+  <!-- Course Information -->
+  <mat-card class="course-card">
+    <mat-card-content>
+      <h2>{{ courseData.code }} — {{ courseData.title }}</h2>
+
+      <p>
+        Semester {{ courseData.semesterNumber }}
+      </p>
+
+      <p>
+        Resources: {{ courseData.resourceCount }}
+        |
+        Followers: {{ courseData.followerCount }}
+      </p>
+
+      @if (isStudent()) {
+        <button
+          type="button"
+          [disabled]="followLoading()"
+          (click)="toggleFollow()"
+        >
+          @if (followLoading()) {
+            Please wait...
+          } @else if (following()) {
+            Unfollow Course
+          } @else {
+            Follow Course
+          }
+        </button>
+
+        @if (followError()) {
+          <p class="error-message">{{ followError() }}</p>
+        }
+      }
+    </mat-card-content>
+  </mat-card>
+
+  <!-- Popular Resources -->
+  <section class="catalog-section">
+    <h2>Popular Resources</h2>
+
+    @if (loadingPopular()) {
+      <p class="muted">Loading popular resources...</p>
+    } @else if (popularError()) {
+      <p class="muted">{{ popularError() }}</p>
+      <button type="button" (click)="loadPopularResources()">
+        Retry
+      </button>
+    } @else if (popularResources().length > 0) {
+
+      <p>
+        Total Popular Resources: {{ totalPopularResources() }}
+      </p>
+
+      @for (item of popularResources(); track item.resource.id) {
+        <mat-card class="resource-card">
+          <mat-card-content>
+            <h3>{{ item.resource.title }}</h3>
+
+            <p>
+              {{ item.resource.courseCode }}
+              |
+              {{ item.resource.year }}
+            </p>
+
+            <p>
+              Type: {{ item.resource.type }}
+              |
+              Upvotes: {{ item.resource.upvoteCount }}
+              |
+              Downloads: {{ item.resource.downloadCount }}
+            </p>
+
+            <p>
+              Popularity Score: {{ item.popularityScore }}
+            </p>
+
+            <button
+              type="button"
+              (click)="openResource(item.resource.id)"
+            >
+              View Resource Details
+            </button>
+          </mat-card-content>
+        </mat-card>
+      }
+
+      @if (totalPopularPages > 1) {
+        <div class="pagination">
+          <button
+            type="button"
+            [disabled]="popularCurrentPage() <= 1 || loadingPopular()"
+            (click)="goToPopularPage(popularCurrentPage() - 1)"
+          >
+            Previous
+          </button>
+
+          <span>
+            Page {{ popularCurrentPage() }} of {{ totalPopularPages }}
+          </span>
+
+          <button
+            type="button"
+            [disabled]="popularCurrentPage() >= totalPopularPages || loadingPopular()"
+            (click)="goToPopularPage(popularCurrentPage() + 1)"
+          >
+            Next
+          </button>
+        </div>
+      }
+
+    } @else {
+      <p class="muted">No popular resources available.</p>
+    }
+  </section>
+
+  <!-- Resource Browsing -->
+  <section class="catalog-section">
+    <h2>Course Resources</h2>
+
+    <div class="filter-group">
+      <label for="resource-search">Search resources</label>
+      <input
+        id="resource-search"
+        type="text"
+        placeholder="Search by title, tag, year..."
+        [value]="searchQuery()"
+        (change)="setSearchQuery($any($event.target).value)"
+      />
+    </div>
+
+    <div class="filter-group">
+      <label for="resource-type">Resource Type</label>
+      <select
+        id="resource-type"
+        [value]="selectedType() ?? ''"
+        (change)="setType($any($event.target).value === '' ? undefined : +$any($event.target).value)"
+      >
+        <option value="">All Types</option>
+        <option value="1">Question</option>
+        <option value="2">Note</option>
+        <option value="3">Solution</option>
+        <option value="4">Slide</option>
+      </select>
+    </div>
+
+    <div class="filter-group">
+      <label for="exam-type">Exam Type</label>
+      <select
+        id="exam-type"
+        [value]="selectedExamType() ?? ''"
+        (change)="setExamType($any($event.target).value === '' ? undefined : +$any($event.target).value)"
+      >
+        <option value="">All Exam Types</option>
+        <option value="1">Class Test</option>
+        <option value="2">Mid</option>
+        <option value="3">Final</option>
+      </select>
+    </div>
+
+    <div class="filter-group">
+      <label for="resource-year">Year</label>
+      <input
+        id="resource-year"
+        type="number"
+        placeholder="Enter year"
+        [value]="selectedYear() ?? ''"
+        (change)="setYear($any($event.target).value === '' ? undefined : +$any($event.target).value)"
+      />
+    </div>
+
+    <button type="button" (click)="clearFilters()">
+      Clear Filters
+    </button>
+
+    @if (loadingResources()) {
+      <p class="muted">Loading resources...</p>
+    } @else if (resourceError()) {
+      <p class="muted">{{ resourceError() }}</p>
+    } @else if (resources().length > 0) {
+
+      <p>
+        Total Resources: {{ totalResources() }}
+      </p>
+
+      @for (resource of resources(); track resource.id) {
+        <mat-card class="resource-card">
+          <mat-card-content>
+            <h3>{{ resource.title }}</h3>
+
+            <p>
+              {{ resource.courseCode }}
+              |
+              {{ resource.year }}
+            </p>
+
+            <p>
+              Type: {{ resource.type }}
+              @if (resource.examType !== null) {
+                | Exam: {{ resource.examType }}
+              }
+            </p>
+
+            <p>
+              Upvotes: {{ resource.upvoteCount }}
+              |
+              Downloads: {{ resource.downloadCount }}
+            </p>
+
+            <p>
+              Uploaded:
+              {{ resource.createdAt | date:'mediumDate' }}
+            </p>
+          </mat-card-content>
+        </mat-card>
+      }
+
+      <div class="pagination">
+        <button
+          type="button"
+          [disabled]="currentPage() <= 1 || loadingResources()"
+          (click)="goToPage(currentPage() - 1)"
+        >
+          Previous
+        </button>
+
+        <span>
+          Page {{ currentPage() }} of {{ totalPages }}
+        </span>
+
+        <button
+          type="button"
+          [disabled]="currentPage() >= totalPages || loadingResources()"
+          (click)="goToPage(currentPage() + 1)"
+        >
+          Next
+        </button>
+      </div>
+
+    } @else {
+      <p class="muted">No resources found for this course.</p>
+    }
+  </section>
+}

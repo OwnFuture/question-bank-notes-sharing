@@ -1,13 +1,78 @@
+
 <div class="wrap">
   <mat-card class="card">
     <mat-card-header>
       <mat-icon mat-card-avatar class="logo">menu_book</mat-icon>
       <mat-card-title>Question Bank &amp; Notes</mat-card-title>
-      <mat-card-subtitle>Sign in with your email or roll number</mat-card-subtitle>
+      <mat-card-subtitle>
+        Sign in with your email or roll number
+      </mat-card-subtitle>
     </mat-card-header>
+
     <mat-card-content>
-      <!-- TODO — AUTH-01: email or roll number + password, link to register. -->
-      <p class="hint">TODO — AUTH-01: email or roll number + password, link to register.</p>
+      <form [formGroup]="loginForm" (ngSubmit)="onSubmit()">
+
+        <mat-form-field appearance="outline">
+          <mat-label>Email or Roll Number</mat-label>
+          <input
+            matInput
+            type="text"
+            formControlName="identifier"
+            placeholder="Enter your email or roll number"
+            autocomplete="username"
+          />
+
+          @if (loginForm.controls.identifier.touched &&
+               loginForm.controls.identifier.hasError('required')) {
+            <mat-error>Email or Roll Number is required.</mat-error>
+          }
+        </mat-form-field>
+
+        <mat-form-field appearance="outline">
+          <mat-label>Password</mat-label>
+          <input
+            matInput
+            [type]="showPassword() ? 'text' : 'password'"
+            formControlName="password"
+            placeholder="Enter your password"
+            autocomplete="current-password"
+          />
+
+          <button
+            mat-icon-button
+            matSuffix
+            type="button"
+            (click)="togglePasswordVisibility()"
+            [attr.aria-label]="showPassword() ? 'Hide password' : 'Show password'"
+          >
+            <mat-icon>
+              {{ showPassword() ? 'visibility_off' : 'visibility' }}
+            </mat-icon>
+          </button>
+
+          @if (loginForm.controls.password.touched &&
+               loginForm.controls.password.hasError('required')) {
+            <mat-error>Password is required.</mat-error>
+          }
+        </mat-form-field>
+
+        @if (errorMessage()) {
+          <p class="error" role="alert">{{ errorMessage() }}</p>
+        }
+
+        <button
+          type="submit"
+          [disabled]="isSubmitting()"
+        >
+          {{ isSubmitting() ? 'Signing in...' : 'Sign In' }}
+        </button>
+
+      </form>
+
+      <p class="hint">
+        Don't have an account?
+        <a routerLink="/register">Create an account</a>
+      </p>
     </mat-card-content>
   </mat-card>
 </div>
