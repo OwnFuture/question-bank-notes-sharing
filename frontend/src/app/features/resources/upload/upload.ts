@@ -43,6 +43,140 @@ import {
     MatProgressBarModule,
   ],
   templateUrl: './upload.html',
+  styles: [`
+    :host {
+      display: block;
+      width: 100%;
+      box-sizing: border-box;
+    }
+
+    .page-title {
+      margin: 0 0 16px;
+      font-size: 24px;
+      font-weight: 500;
+    }
+
+    .upload-card {
+      width: 100%;
+      box-sizing: border-box;
+      border: 1px solid var(--mat-sys-outline-variant, #d5d9e2);
+      box-shadow: none;
+      border-radius: 12px;
+    }
+
+    .upload-form {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px 16px;
+      width: 100%;
+      box-sizing: border-box;
+      padding: 4px;
+    }
+
+    .upload-field {
+      display: block;
+      width: 100%;
+      min-width: 0;
+      box-sizing: border-box;
+    }
+
+    .full-width {
+      grid-column: 1 / -1;
+      width: 100%;
+    }
+
+    .file-section {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 16px;
+      border: 1px dashed var(--mat-sys-outline, #aab2c0);
+      border-radius: 10px;
+      box-sizing: border-box;
+      min-width: 0;
+    }
+
+    .file-heading {
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    .required-mark {
+      color: #d32f2f;
+    }
+
+    .file-input {
+      display: block;
+      width: 100%;
+      max-width: 100%;
+      min-height: 42px;
+      padding: 8px;
+      box-sizing: border-box;
+      border: 1px solid var(--mat-sys-outline, #aab2c0);
+      border-radius: 6px;
+      cursor: pointer;
+      background: transparent;
+    }
+
+    .file-input:disabled {
+      cursor: not-allowed;
+      opacity: 0.6;
+    }
+
+    .file-help {
+      margin: 0;
+      font-size: 13px;
+      color: var(--mat-sys-on-surface-variant, #666);
+    }
+
+    .selected-file {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 500;
+      overflow-wrap: anywhere;
+    }
+
+    .progress-section p {
+      margin: 0 0 8px;
+    }
+
+    .success-message {
+      color: #218838;
+      margin: 0;
+    }
+
+    .error-message {
+      color: #d32f2f;
+      margin: 0;
+    }
+
+    .submit-section {
+      display: flex;
+      justify-content: flex-start;
+      padding-top: 4px;
+    }
+
+    @media (max-width: 700px) {
+      .upload-form {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 8px;
+      }
+
+      .full-width {
+        grid-column: 1;
+      }
+
+      .page-title {
+        font-size: 21px;
+      }
+
+      .file-section {
+        padding: 12px;
+      }
+    }
+  `],
 })
 export class Upload implements OnInit, OnDestroy {
   private readonly catalogService = inject(CatalogService);
