@@ -1,6 +1,187 @@
+
 <h1 class="page-title">Home</h1>
-<mat-card>
-  <mat-card-content>
-    <p class="muted">TODO — New uploads from followed courses; semesters and their courses.</p>
-  </mat-card-content>
-</mat-card>
+
+<!-- Followed Courses -->
+@if (isStudent()) {
+  <section class="catalog-section">
+    <h2>My Followed Courses</h2>
+
+    @if (loadingFollowed()) {
+      <p class="muted">Loading followed courses...</p>
+    } @else if (followedError()) {
+      <mat-card>
+        <mat-card-content>
+          <p class="muted">{{ followedError() }}</p>
+          <button type="button" (click)="loadFollowedCourses()">
+            Retry
+          </button>
+        </mat-card-content>
+      </mat-card>
+    } @else if (followedCourses().length > 0) {
+      @for (course of followedCourses(); track course.courseId) {
+        <mat-card class="course-card">
+          <mat-card-content>
+            <h3>{{ course.courseCode }} — {{ course.courseTitle }}</h3>
+            <p class="muted">
+              Followed: {{ course.followedAt }}
+            </p>
+          </mat-card-content>
+        </mat-card>
+      }
+    } @else {
+      <mat-card>
+        <mat-card-content>
+          <p class="muted">
+            You are not following any courses yet.
+            Follow a course to see its latest resources here.
+          </p>
+        </mat-card-content>
+      </mat-card>
+    }
+  </section>
+
+  <!-- Followed Courses Resource Feed -->
+  <section class="catalog-section">
+    <h2>Latest Resources From Followed Courses</h2>
+
+    @if (loadingFeed()) {
+      <p class="muted">Loading latest resources...</p>
+    } @else if (feedError()) {
+      <mat-card>
+        <mat-card-content>
+          <p class="muted">{{ feedError() }}</p>
+          <button type="button" (click)="loadFollowedFeed()">
+            Retry
+          </button>
+        </mat-card-content>
+      </mat-card>
+    } @else if (followedFeed().length > 0) {
+      <p>Total Resources: {{ feedTotal() }}</p>
+
+      @for (resource of followedFeed(); track resource.id) {
+        <mat-card class="resource-card">
+          <mat-card-content>
+            <h3>{{ resource.title }}</h3>
+
+            <p class="muted">
+              {{ resource.courseCode }} — {{ resource.courseTitle }}
+            </p>
+
+            <div class="resource-meta">
+              <span>
+                Type:
+                @switch (resource.type) {
+                  @case (1) { Question }
+                  @case (2) { Note }
+                  @case (3) { Solution }
+                  @case (4) { Slide }
+                  @default { Unknown }
+                }
+              </span>
+
+              @if (resource.examType !== null) {
+                <span>
+                  Exam:
+                  @switch (resource.examType) {
+                    @case (1) { Class Test }
+                    @case (2) { Mid }
+                    @case (3) { Final }
+                    @default { Unknown }
+                  }
+                </span>
+              }
+
+              <span>Year: {{ resource.year }}</span>
+              <span>Upvotes: {{ resource.upvoteCount }}</span>
+              <span>Downloads: {{ resource.downloadCount }}</span>
+            </div>
+          </mat-card-content>
+        </mat-card>
+      }
+
+      <!-- Feed Pagination -->
+      @if (totalFeedPages > 1) {
+        <div class="pagination">
+          <button
+            type="button"
+            [disabled]="feedPage() <= 1 || loadingFeed()"
+            (click)="goToFeedPage(feedPage() - 1)"
+          >
+            Previous
+          </button>
+
+          <span>
+            Page {{ feedPage() }} of {{ totalFeedPages }}
+          </span>
+
+          <button
+            type="button"
+            [disabled]="feedPage() >= totalFeedPages || loadingFeed()"
+            (click)="goToFeedPage(feedPage() + 1)"
+          >
+            Next
+          </button>
+        </div>
+      }
+    } @else {
+      <mat-card>
+        <mat-card-content>
+          <p class="muted">
+            No approved resources are available from your followed courses yet.
+          </p>
+        </mat-card-content>
+      </mat-card>
+    }
+  </section>
+}
+
+<!-- Semester and Course Catalog -->
+<section class="catalog-section">
+  <h2>Semesters & Courses</h2>
+
+  @if (loading()) {
+    <p class="muted">Loading semesters and courses...</p>
+  } @else if (error()) {
+    <mat-card>
+      <mat-card-content>
+        <p class="muted">{{ error() }}</p>
+        <button type="button" (click)="loadCatalog()">
+          Retry
+        </button>
+      </mat-card-content>
+    </mat-card>
+  } @else {
+    @for (semester of semesters(); track semester.id) {
+      <mat-card class="semester-card">
+        <mat-card-header>
+          <mat-card-title>
+            Semester {{ semester.number }} — {{ semester.name }}
+          </mat-card-title>
+        </mat-card-header>
+
+        <mat-card-content>
+          @if (semester.courses.length > 0) {
+            <div class="course-list">
+              @for (course of semester.courses; track course.id) {
+                <div class="course-item">
+                  <strong>{{ course.code }}</strong>
+                  <span>{{ course.title }}</span>
+                </div>
+              }
+            </div>
+          } @else {
+            <p class="muted">
+              No courses available in this semester.
+            </p>
+          }
+        </mat-card-content>
+      </mat-card>
+    } @empty {
+      <mat-card>
+        <mat-card-content>
+          <p class="muted">No semesters available.</p>
+        </mat-card-content>
+      </mat-card>
+    }
+  }
+</section>

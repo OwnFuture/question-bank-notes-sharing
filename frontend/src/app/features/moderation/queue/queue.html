@@ -1,6 +1,357 @@
-<h1 class="page-title">Review queue</h1>
-<mat-card>
-  <mat-card-content>
-    <p class="muted">TODO — MOD-01 queue, MOD-02 approve / reject with reason, MOD-03 fix details.</p>
-  </mat-card-content>
-</mat-card>
+
+<div class="page-header">
+  <h1 class="page-title">Review Queue</h1>
+  <p class="page-subtitle">
+    Review pending resources submitted by students.
+  </p>
+</div>
+
+@if (loading) {
+  <mat-progress-bar mode="indeterminate"></mat-progress-bar>
+}
+
+@if (successMessage) {
+  <mat-card class="mt">
+    <mat-card-content>
+      <p>{{ successMessage }}</p>
+    </mat-card-content>
+  </mat-card>
+}
+
+@if (errorMessage) {
+  <mat-card class="mt">
+    <mat-card-content>
+      <p class="error-text">{{ errorMessage }}</p>
+
+      <button mat-button color="primary" (click)="loadQueue()">
+        Retry
+      </button>
+    </mat-card-content>
+  </mat-card>
+}
+
+@if (!loading) {
+  @if (queueItems.length === 0 && !errorMessage) {
+    <mat-card>
+      <mat-card-content>
+        <h3>No pending resources</h3>
+        <p class="muted">
+          There are currently no resources waiting for review.
+        </p>
+      </mat-card-content>
+    </mat-card>
+  }
+
+  @if (queueItems.length > 0) {
+    <div class="page-subtitle mt">
+      Total pending resources: {{ total }}
+    </div>
+
+    <div class="grid-2">
+      @for (item of queueItems; track item.id) {
+        <mat-card>
+          <mat-card-header>
+            <mat-card-title>
+              {{ item.title }}
+            </mat-card-title>
+
+            <mat-card-subtitle>
+              {{ item.courseCode }} — {{ item.courseTitle }}
+            </mat-card-subtitle>
+          </mat-card-header>
+
+          <mat-card-content>
+            <div class="mt">
+              <p>
+                <strong>Resource Type:</strong>
+                {{ item.type }}
+              </p>
+
+              @if (item.examType !== null) {
+                <p>
+                  <strong>Exam Type:</strong>
+                  {{ item.examType }}
+                </p>
+              }
+
+              <p>
+                <strong>Year:</strong>
+                {{ item.year }}
+              </p>
+
+              <p>
+                <strong>Uploader:</strong>
+                {{ item.uploaderName }}
+              </p>
+
+              <p>
+                <strong>File:</strong>
+                {{ item.originalName }}
+              </p>
+
+              <p>
+                <strong>Content Type:</strong>
+                {{ item.contentType }}
+              </p>
+
+              <p>
+                <strong>File Size:</strong>
+                {{ (item.sizeBytes / 1024 / 1024).toFixed(2) }} MB
+              </p>
+
+              <p>
+                <strong>Submitted:</strong>
+                {{ item.createdAt | date:'medium' }}
+              </p>
+
+              @if (item.description) {
+                <div class="mt">
+                  <strong>Description</strong>
+                  <p>{{ item.description }}</p>
+                </div>
+              }
+            </div>
+          </mat-card-content>
+
+          @if (editingId === item.id) {
+            <mat-card-content>
+              <h3>Edit Resource Details</h3>
+
+              <form
+                [formGroup]="editForm"
+                (ngSubmit)="saveEdit(item)"
+              >
+                <mat-form-field appearance="outline" class="full-width">
+                  <mat-label>Resource Type</mat-label>
+
+                  <mat-select formControlName="type">
+                    @for (type of resourceTypes; track type.value) {
+                      <mat-option [value]="type.value">
+                        {{ type.label }}
+                      </mat-option>
+                    }
+                  </mat-select>
+
+                  @if (editForm.controls.type.hasError('required')) {
+                    <mat-error>Resource type is required.</mat-error>
+                  }
+                </mat-form-field>
+
+                @if (editForm.controls.type.value === ResourceType.Question) {
+                  <mat-form-field appearance="outline" class="full-width">
+                    <mat-label>Exam Type</mat-label>
+
+                    <mat-select formControlName="examType">
+                      @for (exam of examTypes; track exam.value) {
+                        <mat-option [value]="exam.value">
+                          {{ exam.label }}
+                        </mat-option>
+                      }
+                    </mat-select>
+
+                    @if (editForm.controls.examType.hasError('required')) {
+                      <mat-error>
+                        Exam type is required for questions.
+                      </mat-error>
+                    }
+                  </mat-form-field>
+                }
+
+                <mat-form-field appearance="outline" class="full-width">
+                  <mat-label>Year</mat-label>
+
+                  <input
+                    matInput
+                    type="number"
+                    formControlName="year"
+                    min="2000"
+                    [max]="currentYear"
+                  />
+
+                  @if (editForm.controls.year.hasError('required')) {
+                    <mat-error>Year is required.</mat-error>
+                  }
+
+                  @if (
+                    editForm.controls.year.hasError('min') ||
+                    editForm.controls.year.hasError('max')
+                  ) {
+                    <mat-error>
+                      Year must be between 2000 and {{ currentYear }}.
+                    </mat-error>
+                  }
+                </mat-form-field>
+
+                <mat-form-field appearance="outline" class="full-width">
+                  <mat-label>Title</mat-label>
+
+                  <input
+                    matInput
+                    formControlName="title"
+                    maxlength="200"
+                  />
+
+                  @if (editForm.controls.title.hasError('required')) {
+                    <mat-error>Title is required.</mat-error>
+                  }
+
+                  @if (editForm.controls.title.hasError('maxlength')) {
+                    <mat-error>
+                      Title cannot exceed 200 characters.
+                    </mat-error>
+                  }
+                </mat-form-field>
+
+                <mat-form-field appearance="outline" class="full-width">
+                  <mat-label>Description</mat-label>
+
+                  <textarea
+                    matInput
+                    rows="4"
+                    formControlName="description"
+                    maxlength="2000"
+                  ></textarea>
+
+                  @if (editForm.controls.description.hasError('maxlength')) {
+                    <mat-error>
+                      Description cannot exceed 2000 characters.
+                    </mat-error>
+                  }
+                </mat-form-field>
+
+                <div class="actions mt">
+                  <button
+                    mat-raised-button
+                    color="primary"
+                    type="submit"
+                    [disabled]="submittingId === item.id || editForm.invalid"
+                  >
+                    @if (submittingId === item.id) {
+                      Saving...
+                    } @else {
+                      Save Changes
+                    }
+                  </button>
+
+                  <button
+                    mat-button
+                    type="button"
+                    (click)="cancelEdit()"
+                    [disabled]="submittingId === item.id"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </form>
+            </mat-card-content>
+          } @else if (rejectingId === item.id) {
+            <mat-card-content>
+              <h3>Rejection Reason</h3>
+
+              <textarea
+                class="full-width"
+                rows="4"
+                maxlength="1000"
+                placeholder="Explain why this resource is being rejected..."
+                [value]="rejectReason"
+                (input)="rejectReason = $any($event.target).value"
+                [disabled]="submittingId === item.id"
+                required
+              ></textarea>
+
+              <div class="actions mt">
+                <button
+                  mat-raised-button
+                  color="warn"
+                  (click)="rejectResource(item)"
+                  [disabled]="submittingId === item.id || !rejectReason.trim()"
+                >
+                  @if (submittingId === item.id) {
+                    Rejecting...
+                  } @else {
+                    Confirm Reject
+                  }
+                </button>
+
+                <button
+                  mat-button
+                  (click)="cancelReject()"
+                  [disabled]="submittingId === item.id"
+                >
+                  Cancel
+                </button>
+              </div>
+            </mat-card-content>
+          } @else {
+            <mat-card-actions align="end">
+              <button
+                mat-stroked-button
+                color="primary"
+                (click)="startEdit(item)"
+                [disabled]="
+                  submittingId !== null ||
+                  rejectingId !== null ||
+                  editingId !== null
+                "
+              >
+                Edit
+              </button>
+
+              <button
+                mat-raised-button
+                color="primary"
+                (click)="approveResource(item)"
+                [disabled]="
+                  submittingId !== null ||
+                  editingId !== null ||
+                  rejectingId !== null
+                "
+              >
+                @if (submittingId === item.id) {
+                  Approving...
+                } @else {
+                  Approve
+                }
+              </button>
+
+              <button
+                mat-stroked-button
+                color="warn"
+                (click)="startReject(item)"
+                [disabled]="
+                  submittingId !== null ||
+                  editingId !== null ||
+                  rejectingId !== null
+                "
+              >
+                Reject
+              </button>
+            </mat-card-actions>
+          }
+        </mat-card>
+      }
+    </div>
+
+    <div class="actions mt">
+      <button
+        mat-stroked-button
+        (click)="previousPage()"
+        [disabled]="page <= 1 || loading"
+      >
+        Previous
+      </button>
+
+      <span class="muted">
+        Page {{ page }}
+      </span>
+
+      <button
+        mat-stroked-button
+        (click)="nextPage()"
+        [disabled]="page * pageSize >= total || loading"
+      >
+        Next
+      </button>
+    </div>
+  }
+}

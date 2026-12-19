@@ -1,6 +1,140 @@
-<h1 class="page-title">Notifications</h1>
-<mat-card>
-  <mat-card-content>
-    <p class="muted">TODO — NOTI-01: list, mark read, open the related resource.</p>
-  </mat-card-content>
-</mat-card>
+
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Notifications</h1>
+    <p class="page-subtitle">
+      Stay updated on your uploaded resources and followed courses.
+    </p>
+  </div>
+</div>
+
+@if (actionError()) {
+  <p class="error-text">{{ actionError() }}</p>
+}
+
+@if (loading()) {
+  <mat-card>
+    <mat-card-content>
+      <div class="loading-state">
+        <mat-spinner diameter="36"></mat-spinner>
+        <p class="muted">Loading notifications...</p>
+      </div>
+    </mat-card-content>
+  </mat-card>
+} @else if (errorMessage()) {
+  <mat-card>
+    <mat-card-content>
+      <p class="error-text">{{ errorMessage() }}</p>
+      <button mat-flat-button color="primary" (click)="loadNotifications()">
+        <mat-icon>refresh</mat-icon>
+        Retry
+      </button>
+    </mat-card-content>
+  </mat-card>
+} @else {
+  <div class="notification-summary">
+    <span class="muted">
+      {{ notifications.unreadCount() }} unread notification(s) on this page
+    </span>
+  </div>
+
+  @if (notifications.items().length === 0) {
+    <mat-card>
+      <mat-card-content>
+        <div class="empty-state">
+          <mat-icon>notifications_none</mat-icon>
+          <h3>No notifications yet</h3>
+          <p class="muted">
+            You will see updates about your resources and followed courses here.
+          </p>
+        </div>
+      </mat-card-content>
+    </mat-card>
+  } @else {
+    <div class="notification-list">
+      @for (notification of notifications.items(); track notification.id) {
+        <mat-card
+          class="notification-card"
+          [class.unread]="!notification.isRead"
+        >
+          <mat-card-content>
+            <div class="notification-content">
+              <div class="notification-icon">
+                <mat-icon>
+                  {{ notification.isRead ? 'notifications' : 'mark_email_unread' }}
+                </mat-icon>
+              </div>
+
+              <div class="notification-details">
+                <div class="notification-heading">
+                  <h3>{{ notification.title }}</h3>
+
+                  @if (!notification.isRead) {
+                    <span class="unread-indicator">New</span>
+                  }
+                </div>
+
+                <p>{{ notification.body }}</p>
+
+                <span class="notification-date">
+                  {{ notification.createdAt | date: 'medium' }}
+                </span>
+
+                <div class="notification-actions">
+                  @if (notification.resourceId) {
+                    <button
+                      mat-button
+                      color="primary"
+                      (click)="openNotification(notification)"
+                      [disabled]="busyNotificationId() === notification.id"
+                    >
+                      <mat-icon>open_in_new</mat-icon>
+                      Open resource
+                    </button>
+                  }
+
+                  @if (!notification.isRead) {
+                    <button
+                      mat-button
+                      (click)="markAsRead(notification)"
+                      [disabled]="busyNotificationId() === notification.id"
+                    >
+                      <mat-icon>done</mat-icon>
+                      Mark as read
+                    </button>
+                  }
+
+                  @if (busyNotificationId() === notification.id) {
+                    <span class="muted">Processing...</span>
+                  }
+                </div>
+              </div>
+            </div>
+          </mat-card-content>
+        </mat-card>
+      }
+    </div>
+
+    <div class="pagination">
+      <button
+        mat-stroked-button
+        (click)="previousPage()"
+        [disabled]="page() <= 1 || loading()"
+      >
+        <mat-icon>chevron_left</mat-icon>
+        Previous
+      </button>
+
+      <span class="muted">Page {{ page() }}</span>
+
+      <button
+        mat-stroked-button
+        (click)="nextPage()"
+        [disabled]="!hasNextPage || loading()"
+      >
+        Next
+        <mat-icon>chevron_right</mat-icon>
+      </button>
+    </div>
+  }
+}

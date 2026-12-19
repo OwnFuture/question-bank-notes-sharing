@@ -1,18 +1,55 @@
+
 import { HttpResponse } from '@angular/common/http';
 
-/**
- * Downloads need the Authorization header, so a plain <a href> does not work.
- * Fetch the file as a Blob, then hand it to the browser with a temporary link.
- */
-export function saveBlobResponse(response: HttpResponse<Blob>, fallbackName: string): void {
-  const disposition = response.headers.get('Content-Disposition') ?? '';
-  const match = /filename\*?=(?:UTF-8'')?"?([^";]+)"?/i.exec(disposition);
-  const name = match ? decodeURIComponent(match[1]) : fallbackName;
+function getFilename(
+  contentDisposition: string,
+  fallbackName: string,
+): string {
+  const encodedMatch = /filename\*\s*=\s*UTF-8''([^;]+)/i.exec(
+    contentDisposition,
+  );
 
-  const url = URL.createObjectURL(response.body!);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = name;
-  a.click();
-  URL.revokeObjectURL(url);
+  if (encodedMatch?.[1]) {
+    try {
+      return decodeURIComponent(
+        encodedMatch[1].trim().replace(/^["']|["']$/g, ''),
+      );
+    } catch {
+      // Use the regular filename or fallback if decoding fails.
+    }
+  }
+
+  const regularMatch = /filename\s*=\s*"([^"]+)"|filename\s*=\s*([^;]+)/i.exec(
+    contentDisposition,
+  );
+
+  const filename = regularMatch?.[1] ?? regularMatch?.[2];
+
+  return filename?.trim() || fallbackName;
+}
+
+export function saveBlobResponse(
+  response: HttpResponse<Blob>,
+  fallbackName: string,
+): void {
+  if (!response.body) {
+    throw new Error('Download response does not contain a file.');
+  }
+
+  const disposition = response.headers.get('Content-Disposition') ?? '';
+  const filename = getFilename(disposition, fallbackName);
+
+  const url = URL.createObjectURL(response.body);
+  const anchor = document.createElement('a');
+
+  anchor.href = url;
+  anchor.download = filename;
+  anchor.style.display = 'none';
+
+  document.body.appendChild(anchor);
+  anchor.click();
+  anchor.remove();
+
+  // Allow the browser to begin consuming the object URL before revoking it.
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
